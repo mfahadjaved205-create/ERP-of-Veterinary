@@ -1,14 +1,32 @@
+
 const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const User = require("../models/User");
 
+// Validate MongoDB ID
+const isValidId = (id) => {
+  return (
+    typeof id === "string" &&
+    /^[0-9a-fA-F]{24}$/.test(id)
+  );
+};
 
+// Create Staff
 const createStaff = async (req, res) => {
   try {
     const { name, email, password, phone, role } = req.body;
 
-    // Check duplicate email
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email and password are required"
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
     const existingUser = await User.findOne({
-      email: email.toLowerCase()
+      email: normalizedEmail
     });
 
     if (existingUser) {
@@ -18,19 +36,16 @@ const createStaff = async (req, res) => {
       });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Create staff account
     const staff = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       phone,
       role: role || "staff"
     });
 
-    // Remove password from response
     const staffData = staff.toObject();
     delete staffData.password;
 
@@ -41,9 +56,11 @@ const createStaff = async (req, res) => {
     });
 
   } catch (error) {
+    console.error("Create Staff Error:", error.message);
+
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to create staff member"
     });
   }
 };
@@ -56,24 +73,36 @@ const getAllStaff = async (req, res) => {
       .select("-password")
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: staff.length,
       data: staff
     });
 
   } catch (error) {
-    res.status(500).json({
+    console.error("Get All Staff Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to fetch staff members"
     });
   }
 };
 
+
 // Get Staff By ID
 const getStaffById = async (req, res) => {
   try {
-    const staff = await User.findById(req.params.id)
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid staff ID"
+      });
+    }
+
+    const staff = await User.findById(id)
       .select("-password");
 
     if (!staff) {
@@ -83,28 +112,34 @@ const getStaffById = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: staff
     });
 
   } catch (error) {
-    res.status(400).json({
+    console.error("Get Staff Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to fetch staff member"
     });
   }
 };
 
+
 // Update Staff
 const updateStaff = async (req, res) => {
   try {
-    const {
-      name,
-      phone,
-      role,
-      status
-    } = req.body;
+    const { id } = req.params;
+    const { name, phone, role, status } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid staff ID"
+      });
+    }
 
     const updateData = {};
 
@@ -120,9 +155,29 @@ const updateStaff = async (req, res) => {
       });
     }
 
+    const existingStaff = await User.findById(id);
+
+    if (!existingStaff) {
+      return res.status(404).json({
+        success: false,
+        message: "Staff member not found"
+      });
+    }
+
+    // Prevent self role/status changes
+    if (existingStaff._id.toString() === req.user._id.toString()) {
+      if (role !== undefined || status !== undefined) {
+        return res.status(403).json({
+          success: false,
+          message: "You cannot change your own role or status"
+        });
+      }
+    }
+
+    // Validate role
     if (
-      updateData.role &&
-      !["admin", "veterinarian", "receptionist", "staff"].includes(updateData.role)
+      role !== undefined &&
+      !["admin", "veterinarian", "receptionist", "staff"].includes(role)
     ) {
       return res.status(400).json({
         success: false,
@@ -130,9 +185,10 @@ const updateStaff = async (req, res) => {
       });
     }
 
+    // Validate status
     if (
-      updateData.status &&
-      !["active", "inactive", "suspended"].includes(updateData.status)
+      status !== undefined &&
+      !["active", "inactive", "suspended"].includes(status)
     ) {
       return res.status(400).json({
         success: false,
@@ -140,15 +196,40 @@ const updateStaff = async (req, res) => {
       });
     }
 
-    if (updateData.name !== undefined && !updateData.name.trim()) {
+    // Validate name
+    if (name !== undefined && !name.trim()) {
       return res.status(400).json({
         success: false,
         message: "Name cannot be empty"
       });
     }
 
+    // Prevent removing the last active admin
+    if (
+      existingStaff.role === "admin" &&
+      existingStaff.status === "active"
+    ) {
+      const willLoseAdminAccess =
+        (role !== undefined && role !== "admin") ||
+        (status !== undefined && status !== "active");
+
+      if (willLoseAdminAccess) {
+        const activeAdminCount = await User.countDocuments({
+          role: "admin",
+          status: "active"
+        });
+
+        if (activeAdminCount <= 1) {
+          return res.status(403).json({
+            success: false,
+            message: "Cannot demote or deactivate the last active admin"
+          });
+        }
+      }
+    }
+
     const staff = await User.findByIdAndUpdate(
-      req.params.id,
+      id,
       { $set: updateData },
       {
         new: true,
@@ -156,31 +237,36 @@ const updateStaff = async (req, res) => {
       }
     ).select("-password");
 
-    if (!staff) {
-      return res.status(404).json({
-        success: false,
-        message: "Staff member not found"
-      });
-    }
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Staff updated successfully",
       data: staff
     });
 
   } catch (error) {
-    res.status(400).json({
+    console.error("Update Staff Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to update staff member"
     });
   }
 };
 
+
 // Delete Staff
 const deleteStaff = async (req, res) => {
   try {
-    const staff = await User.findByIdAndDelete(req.params.id);
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid staff ID"
+      });
+    }
+
+    const staff = await User.findById(id);
 
     if (!staff) {
       return res.status(404).json({
@@ -189,18 +275,46 @@ const deleteStaff = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    // Prevent self deletion
+    if (staff._id.toString() === req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot delete your own account"
+      });
+    }
+
+    // Prevent deletion of last active admin
+    if (staff.role === "admin" && staff.status === "active") {
+      const activeAdminCount = await User.countDocuments({
+        role: "admin",
+        status: "active"
+      });
+
+      if (activeAdminCount <= 1) {
+        return res.status(403).json({
+          success: false,
+          message: "Cannot delete the last active admin"
+        });
+      }
+    }
+
+    await User.findByIdAndDelete(id);
+
+    return res.status(200).json({
       success: true,
       message: "Staff deleted successfully"
     });
 
   } catch (error) {
-    res.status(400).json({
+    console.error("Delete Staff Error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Unable to delete staff member"
     });
   }
 };
+
 
 module.exports = {
   createStaff,

@@ -11,9 +11,25 @@ const {
 const { protect } = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
 
+const validate = require("../middleware/validateMiddleware");
+
+const {
+  registerSchema,
+  loginSchema
+} = require("../validators/authValidator");
+
 // Public routes
-router.post("/register", registerUser);
-router.post("/login", loginUser);
+router.post(
+  "/register",
+  validate(registerSchema),
+  registerUser
+);
+
+router.post(
+  "/login",
+  validate(loginSchema),
+  loginUser
+);
 
 // Authenticated route
 router.get("/me", protect, getMe);

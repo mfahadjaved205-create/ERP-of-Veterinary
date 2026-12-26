@@ -1,0 +1,894 @@
+
+import { useMemo, useState } from "react";
+import {
+    Users,
+    UserPlus,
+    Search,
+    Stethoscope,
+    FlaskConical,
+    ClipboardList,
+    BriefcaseMedical,
+    Phone,
+    Mail,
+    CalendarDays,
+    Pencil,
+    Trash2,
+    X,
+    CheckCircle2,
+    Clock3,
+    Wallet,
+    Eye,
+    MoreHorizontal,
+    Building2,
+    ShieldCheck,
+    ArrowUpRight,
+    UserRound,
+    MapPin,
+    Briefcase,
+} from "lucide-react";
+
+const initialStaff = [
+    {
+        id: 1,
+        name: "Dr. Ali Hassan",
+        role: "Veterinarian",
+        department: "Clinical",
+        phone: "0300-1234567",
+        email: "ali@vetcarepro.com",
+        joiningDate: "2024-01-15",
+        salary: 65000,
+        status: "Active",
+    },
+    {
+        id: 2,
+        name: "Dr. Sara Ahmed",
+        role: "Veterinarian",
+        department: "Clinical",
+        phone: "0301-7654321",
+        email: "sara@vetcarepro.com",
+        joiningDate: "2024-03-10",
+        salary: 60000,
+        status: "Active",
+    },
+    {
+        id: 3,
+        name: "Usman Tariq",
+        role: "Lab Technician",
+        department: "Laboratory",
+        phone: "0302-4567890",
+        email: "usman@vetcarepro.com",
+        joiningDate: "2024-05-20",
+        salary: 40000,
+        status: "Active",
+    },
+    {
+        id: 4,
+        name: "Ayesha Noor",
+        role: "Receptionist",
+        department: "Administration",
+        phone: "0303-9876543",
+        email: "ayesha@vetcarepro.com",
+        joiningDate: "2024-07-01",
+        salary: 35000,
+        status: "On Leave",
+    },
+    {
+        id: 5,
+        name: "Bilal Ahmed",
+        role: "Pharmacist",
+        department: "Pharmacy",
+        phone: "0304-1112233",
+        email: "bilal@vetcarepro.com",
+        joiningDate: "2024-09-12",
+        salary: 42000,
+        status: "Active",
+    },
+];
+
+const emptyForm = {
+    name: "",
+    role: "Veterinarian",
+    department: "Clinical",
+    phone: "",
+    email: "",
+    joiningDate: "",
+    salary: "",
+    status: "Active",
+};
+
+const inputClass =
+    "w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 outline-none transition focus:border-[#3D8060] focus:ring-4 focus:ring-green-50";
+
+const formatSalary = (amount) =>
+    `Rs. ${Number(amount || 0).toLocaleString("en-PK")}`;
+
+const formatDate = (date) => {
+    if (!date) return "Not added";
+
+    return new Date(`${date}T00:00:00`).toLocaleDateString("en-PK", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    });
+};
+
+const roleIcon = (role) => {
+    if (role === "Veterinarian") return Stethoscope;
+    if (role === "Lab Technician") return FlaskConical;
+    if (role === "Pharmacist") return BriefcaseMedical;
+    return ClipboardList;
+};
+
+function StatusBadge({ status }) {
+    const styles = {
+        Active: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+        "On Leave": "bg-amber-50 text-amber-700 ring-amber-100",
+        Inactive: "bg-gray-100 text-gray-600 ring-gray-200",
+    };
+
+    return (
+        <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${
+                styles[status] || styles.Inactive
+            }`}
+        >
+            <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                    status === "Active"
+                        ? "bg-emerald-500"
+                        : status === "On Leave"
+                          ? "bg-amber-500"
+                          : "bg-gray-400"
+                }`}
+            />
+            {status}
+        </span>
+    );
+}
+
+function StatCard({ title, value, icon: Icon, color, subtitle }) {
+    return (
+        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-gray-500">{title}</p>
+                <div className={`rounded-lg p-1.5 ${color}`}>
+                    <Icon size={18} />
+                </div>
+            </div>
+            <p className="mt-2 text-2xl font-bold tracking-tight text-gray-800">
+                {value}
+            </p>
+            <p className="mt-1 text-[11px] text-gray-400">{subtitle}</p>
+        </div>
+    );
+}
+
+function SectionLabel({ children }) {
+    return (
+        <p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">
+            {children}
+        </p>
+    );
+}
+
+function StaffModal({ staff, onClose, onSave }) {
+    const [form, setForm] = useState(() => ({
+        ...(staff || emptyForm),
+    }));
+
+    const update = (field, value) => {
+        setForm((prev) => ({ ...prev, [field]: value }));
+    };
+
+    const submit = (e) => {
+        e.preventDefault();
+
+        if (!form.name.trim() || !form.phone.trim() || !form.email.trim()) {
+            alert("Please fill in name, phone and email.");
+            return;
+        }
+
+        if (Number(form.salary) < 0) {
+            alert("Salary cannot be negative.");
+            return;
+        }
+
+        onSave({
+            ...form,
+            name: form.name.trim(),
+            phone: form.phone.trim(),
+            email: form.email.trim(),
+            salary: Number(form.salary) || 0,
+        });
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10251B]/55 p-4 backdrop-blur-sm">
+            <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-5">
+                    <div className="flex items-center gap-3">
+                        <div className="rounded-xl bg-[#EAF2EC] p-2.5 text-[#173D2D]">
+                            <UserPlus size={21} />
+                        </div>
+                        <div>
+                            <h2 className="text-lg font-bold text-gray-800">
+                                {staff ? "Edit Employee" : "Add New Employee"}
+                            </h2>
+                            <p className="mt-0.5 text-xs text-gray-500">
+                                Manage employee profile and employment information.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        onClick={onClose}
+                        className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                    >
+                        <X size={19} />
+                    </button>
+                </div>
+
+                <form onSubmit={submit} className="space-y-6 p-6">
+                    <section>
+                        <SectionLabel>Personal Information</SectionLabel>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <label className="text-sm font-medium text-gray-700">
+                                Full Name *
+                                <input
+                                    className={`${inputClass} mt-1.5`}
+                                    placeholder="Enter employee name"
+                                    value={form.name}
+                                    onChange={(e) => update("name", e.target.value)}
+                                    required
+                                />
+                            </label>
+
+                            <label className="text-sm font-medium text-gray-700">
+                                Phone Number *
+                                <input
+                                    className={`${inputClass} mt-1.5`}
+                                    placeholder="03XX-XXXXXXX"
+                                    value={form.phone}
+                                    onChange={(e) => update("phone", e.target.value)}
+                                    required
+                                />
+                            </label>
+
+                            <label className="text-sm font-medium text-gray-700 sm:col-span-2">
+                                Email Address *
+                                <input
+                                    type="email"
+                                    className={`${inputClass} mt-1.5`}
+                                    placeholder="employee@example.com"
+                                    value={form.email}
+                                    onChange={(e) => update("email", e.target.value)}
+                                    required
+                                />
+                            </label>
+                        </div>
+                    </section>
+
+                    <div className="border-t border-gray-100" />
+
+                    <section>
+                        <SectionLabel>Employment Information</SectionLabel>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <label className="text-sm font-medium text-gray-700">
+                                Job Role
+                                <select
+                                    className={`${inputClass} mt-1.5`}
+                                    value={form.role}
+                                    onChange={(e) => update("role", e.target.value)}
+                                >
+                                    <option>Veterinarian</option>
+                                    <option>Lab Technician</option>
+                                    <option>Receptionist</option>
+                                    <option>Pharmacist</option>
+                                    <option>Admin</option>
+                                    <option>Assistant</option>
+                                    <option>Accountant</option>
+                                    <option>Security Guard / Chowkidar</option>
+                                    <option>Cleaner</option>
+                                    <option>Office Boy</option>
+                                    <option>Driver</option>
+                                    <option>Other</option>
+                                </select>
+                            </label>
+
+                            <label className="text-sm font-medium text-gray-700">
+                                Department
+                                <select
+                                    className={`${inputClass} mt-1.5`}
+                                    value={form.department}
+                                    onChange={(e) => update("department", e.target.value)}
+                                >
+                                    <option>Clinical</option>
+                                    <option>Laboratory</option>
+                                    <option>Pharmacy</option>
+                                    <option>Administration</option>
+                                    <option>Accounts</option>
+                                </select>
+                            </label>
+
+                            <label className="text-sm font-medium text-gray-700">
+                                Joining Date
+                                <input
+                                    type="date"
+                                    className={`${inputClass} mt-1.5`}
+                                    value={form.joiningDate}
+                                    onChange={(e) => update("joiningDate", e.target.value)}
+                                />
+                            </label>
+
+                            <label className="text-sm font-medium text-gray-700">
+                                Monthly Salary (PKR)
+                                <input
+                                    type="number"
+                                    min="0"
+                                    className={`${inputClass} mt-1.5`}
+                                    placeholder="Enter salary"
+                                    value={form.salary}
+                                    onChange={(e) => update("salary", e.target.value)}
+                                />
+                            </label>
+
+                            <label className="text-sm font-medium text-gray-700 sm:col-span-2">
+                                Employment Status
+                                <select
+                                    className={`${inputClass} mt-1.5`}
+                                    value={form.status}
+                                    onChange={(e) => update("status", e.target.value)}
+                                >
+                                    <option>Active</option>
+                                    <option>On Leave</option>
+                                    <option>Inactive</option>
+                                </select>
+                            </label>
+                        </div>
+                    </section>
+
+                    <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            className="rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244B35]"
+                        >
+                            {staff ? "Save Changes" : "Add Employee"}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
+    if (!staff) return null;
+
+    const Icon = roleIcon(staff.role);
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10251B]/55 p-4 backdrop-blur-sm">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                <div className="relative overflow-hidden bg-[#173D2D] px-6 pb-7 pt-6 text-white">
+                    <div className="absolute -right-8 -top-12 h-40 w-40 rounded-full border-[25px] border-white/5" />
+                    <div className="relative flex items-start justify-between">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-widest text-green-200">
+                                Employee Profile
+                            </p>
+                            <h2 className="mt-2 text-xl font-bold">Staff Details</h2>
+                        </div>
+                        <button
+                            onClick={onClose}
+                            className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20"
+                        >
+                            <X size={19} />
+                        </button>
+                    </div>
+
+                    <div className="relative mt-6 flex items-center gap-4">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
+                            <Icon size={30} />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-bold">{staff.name}</h3>
+                            <p className="mt-1 text-sm text-green-100">{staff.role}</p>
+                            <p className="mt-2 text-xs text-green-200">
+                                EMP-{String(staff.id).slice(-4)}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="space-y-5 p-6">
+                    <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-gray-500">Employment Status</span>
+                        <select
+                            className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 outline-none focus:border-green-600"
+                            value={staff.status}
+                            onChange={(e) => onStatusChange(staff.id, e.target.value)}
+                        >
+                            <option>Active</option>
+                            <option>On Leave</option>
+                            <option>Inactive</option>
+                        </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-xl bg-[#F3F6F1] p-4">
+                            <p className="text-xs text-gray-500">Monthly Salary</p>
+                            <p className="mt-2 text-lg font-bold text-[#173D2D]">
+                                {formatSalary(staff.salary)}
+                            </p>
+                        </div>
+                        <div className="rounded-xl bg-[#F3F6F1] p-4">
+                            <p className="text-xs text-gray-500">Department</p>
+                            <p className="mt-2 text-sm font-bold text-gray-800">
+                                {staff.department}
+                            </p>
+                        </div>
+                    </div>
+
+                    <section>
+                        <SectionLabel>Contact Information</SectionLabel>
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
+                                <div className="rounded-lg bg-green-50 p-2 text-green-700">
+                                    <Phone size={17} />
+                                </div>
+                                <div>
+                                    <p className="text-[11px] text-gray-400">Phone Number</p>
+                                    <p className="text-sm font-medium text-gray-700">{staff.phone}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
+                                <div className="rounded-lg bg-green-50 p-2 text-green-700">
+                                    <Mail size={17} />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-[11px] text-gray-400">Email Address</p>
+                                    <p className="break-all text-sm font-medium text-gray-700">{staff.email}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
+                                <div className="rounded-lg bg-green-50 p-2 text-green-700">
+                                    <CalendarDays size={17} />
+                                </div>
+                                <div>
+                                    <p className="text-[11px] text-gray-400">Joining Date</p>
+                                    <p className="text-sm font-medium text-gray-700">
+                                        {formatDate(staff.joiningDate)}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <button
+                        onClick={() => onEdit(staff)}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#244B35]"
+                    >
+                        <Pencil size={16} />
+                        Edit Employee Details
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function StaffManagement() {
+    const [staff, setStaff] = useState(initialStaff);
+    const [search, setSearch] = useState("");
+    const [roleFilter, setRoleFilter] = useState("All");
+    const [statusFilter, setStatusFilter] = useState("All");
+    const [modalOpen, setModalOpen] = useState(false);
+    const [editingStaff, setEditingStaff] = useState(null);
+    const [viewingStaff, setViewingStaff] = useState(null);
+
+    const activeCount = staff.filter((item) => item.status === "Active").length;
+    const leaveCount = staff.filter((item) => item.status === "On Leave").length;
+    const totalSalary = staff
+        .filter((item) => item.status !== "Inactive")
+        .reduce((sum, item) => sum + Number(item.salary || 0), 0);
+
+    const filteredStaff = useMemo(() => {
+        return staff.filter((item) => {
+            const term = search.toLowerCase().trim();
+
+            const matchesSearch =
+                item.name.toLowerCase().includes(term) ||
+                item.email.toLowerCase().includes(term) ||
+                item.phone.toLowerCase().includes(term) ||
+                item.role.toLowerCase().includes(term) ||
+                item.department.toLowerCase().includes(term);
+
+            const matchesRole = roleFilter === "All" || item.role === roleFilter;
+            const matchesStatus = statusFilter === "All" || item.status === statusFilter;
+
+            return matchesSearch && matchesRole && matchesStatus;
+        });
+    }, [staff, search, roleFilter, statusFilter]);
+
+    const saveStaff = (form) => {
+        if (editingStaff) {
+            setStaff((prev) =>
+                prev.map((item) =>
+                    item.id === editingStaff.id
+                        ? { ...form, id: editingStaff.id }
+                        : item
+                )
+            );
+        } else {
+            setStaff((prev) => [
+                ...prev,
+                { ...form, id: Date.now() },
+            ]);
+        }
+
+        setModalOpen(false);
+        setEditingStaff(null);
+    };
+
+    const deleteStaff = (id) => {
+        const employee = staff.find((item) => item.id === id);
+
+        if (
+            window.confirm(
+                `Are you sure you want to delete ${employee?.name || "this employee"}?`
+            )
+        ) {
+            setStaff((prev) => prev.filter((item) => item.id !== id));
+
+            if (viewingStaff?.id === id) {
+                setViewingStaff(null);
+            }
+        }
+    };
+
+    const openAdd = () => {
+        setEditingStaff(null);
+        setModalOpen(true);
+    };
+
+    const openEdit = (item) => {
+        setViewingStaff(null);
+        setEditingStaff(item);
+        setModalOpen(true);
+    };
+
+    const updateStatus = (id, status) => {
+        setStaff((prev) =>
+            prev.map((item) =>
+                item.id === id ? { ...item, status } : item
+            )
+        );
+
+        setViewingStaff((prev) =>
+            prev?.id === id ? { ...prev, status } : prev
+        );
+    };
+
+    return (
+        <div className="space-y-6 pb-8">
+            {/* Page Header */}
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                    <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#3D8060]">
+                        <Building2 size={14} />
+                        CLINIC WORKSPACE
+                        <span className="text-gray-300">/</span>
+                        <span className="text-gray-400">People</span>
+                    </div>
+                    <h1 className="text-2xl font-bold tracking-tight text-[#173D2D]">
+                        Staff Management
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-500">
+                        Manage your team, employee profiles and clinic workforce.
+                    </p>
+                </div>
+
+                <button
+                    onClick={openAdd}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#244B35] hover:shadow-md"
+                >
+                    <UserPlus size={17} />
+                    Add New Employee
+                </button>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                    title="Total Staff"
+                    value={staff.length}
+                    icon={Users}
+                    color="bg-green-50 text-green-700"
+                    subtitle="Registered employees"
+                />
+                <StatCard
+                    title="Active Employees"
+                    value={activeCount}
+                    icon={CheckCircle2}
+                    color="bg-emerald-50 text-emerald-700"
+                    subtitle="Currently working"
+                />
+                <StatCard
+                    title="On Leave"
+                    value={leaveCount}
+                    icon={Clock3}
+                    color="bg-amber-50 text-amber-700"
+                    subtitle="Temporarily away"
+                />
+                <StatCard
+                    title="Monthly Payroll"
+                    value={formatSalary(totalSalary)}
+                    icon={Wallet}
+                    color="bg-blue-50 text-blue-700"
+                    subtitle="Excluding inactive staff"
+                />
+            </div>
+
+            {/* Team Overview Banner */}
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#173D2D] to-[#285B43] px-6 py-5 text-white shadow-sm">
+                <div className="absolute -right-10 -top-20 h-52 w-52 rounded-full border-[35px] border-white/5" />
+                <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                        <div className="flex items-center gap-2 text-green-200">
+                            <ShieldCheck size={17} />
+                            <span className="text-xs font-semibold uppercase tracking-wider">
+                                Team Overview
+                            </span>
+                        </div>
+                        <h2 className="mt-2 text-lg font-bold">
+                            Your clinic team at a glance
+                        </h2>
+                        <p className="mt-1 text-sm text-green-100">
+                            {activeCount} active team members are currently part of your workforce.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
+                        <div className="rounded-lg bg-white/10 p-2">
+                            <Users size={21} />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold">{staff.length}</p>
+                            <p className="text-[11px] text-green-100">Team Members</p>
+                        </div>
+                        <ArrowUpRight size={17} className="ml-3 text-green-200" />
+                    </div>
+                </div>
+            </div>
+
+            {/* Search and Filters */}
+            <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                <div className="flex flex-col gap-3 lg:flex-row">
+                    <div className="relative flex-1">
+                        <Search
+                            size={17}
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+                        <input
+                            className={`${inputClass} pl-10`}
+                            placeholder="Search employee, phone, email or department..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </div>
+
+                    <select
+                        className={`${inputClass} lg:w-48`}
+                        value={roleFilter}
+                        onChange={(e) => setRoleFilter(e.target.value)}
+                    >
+                        <option value="All">All Roles</option>
+                        <option>Veterinarian</option>
+                        <option>Lab Technician</option>
+                        <option>Receptionist</option>
+                        <option>Pharmacist</option>
+                        <option>Admin</option>
+                        <option>Assistant</option>
+                        <option>Accountant</option>
+                        <option>Security Guard / Chowkidar</option>
+                        <option>Cleaner</option>
+                        <option>Office Boy</option>
+                        <option>Driver</option>
+                        <option>Other</option>
+                    </select>
+
+                    <select
+                        className={`${inputClass} lg:w-40`}
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                    >
+                        <option value="All">All Status</option>
+                        <option>Active</option>
+                        <option>On Leave</option>
+                        <option>Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            {/* Staff Directory */}
+            <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <h2 className="font-bold text-gray-800">Staff Directory</h2>
+                            <span className="rounded-full bg-[#EAF2EC] px-2.5 py-1 text-[11px] font-bold text-[#24583D]">
+                                {filteredStaff.length}
+                            </span>
+                        </div>
+                        <p className="mt-1 text-xs text-gray-400">
+                            Employee records and employment information
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                        <Users size={15} className="text-[#3D8060]" />
+                        {filteredStaff.length} employee(s) found
+                    </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1050px] text-left">
+                        <thead className="bg-[#F6F8F5]">
+                            <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                                <th className="px-5 py-4">Employee</th>
+                                <th className="px-5 py-4">Role / Department</th>
+                                <th className="px-5 py-4">Contact</th>
+                                <th className="px-5 py-4">Joining Date</th>
+                                <th className="px-5 py-4">Salary</th>
+                                <th className="px-5 py-4">Status</th>
+                                <th className="px-5 py-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody className="divide-y divide-gray-100">
+                            {filteredStaff.map((item) => {
+                                const Icon = roleIcon(item.role);
+
+                                return (
+                                    <tr
+                                        key={item.id}
+                                        className="transition hover:bg-[#FAFCF9]"
+                                    >
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF2EC] text-[#24583D]">
+                                                    <Icon size={19} />
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-semibold text-gray-800">
+                                                        {item.name}
+                                                    </p>
+                                                    <p className="mt-1 text-[11px] font-medium text-gray-400">
+                                                        EMP-{String(item.id).slice(-4)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <p className="text-sm font-semibold text-gray-700">
+                                                {item.role}
+                                            </p>
+                                            <p className="mt-1 text-xs text-gray-400">
+                                                {item.department}
+                                            </p>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <p className="flex items-center gap-2 text-xs text-gray-600">
+                                                <Phone size={13} className="text-gray-400" />
+                                                {item.phone}
+                                            </p>
+                                            <p className="mt-1 flex items-center gap-2 text-xs text-gray-500">
+                                                <Mail size={13} className="text-gray-400" />
+                                                {item.email}
+                                            </p>
+                                        </td>
+
+                                        <td className="px-5 py-4 text-xs font-medium text-gray-600">
+                                            <span className="flex items-center gap-2">
+                                                <CalendarDays size={14} className="text-gray-400" />
+                                                {formatDate(item.joiningDate)}
+                                            </span>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <p className="text-sm font-bold text-gray-700">
+                                                {formatSalary(item.salary)}
+                                            </p>
+                                            <p className="mt-1 text-[10px] text-gray-400">
+                                                Per month
+                                            </p>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <StatusBadge status={item.status} />
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center justify-end gap-1">
+                                                <button
+                                                    onClick={() => setViewingStaff(item)}
+                                                    title="View details"
+                                                    className="rounded-lg p-2 text-gray-400 transition hover:bg-blue-50 hover:text-blue-600"
+                                                >
+                                                    <Eye size={16} />
+                                                </button>
+                                                <button
+                                                    onClick={() => openEdit(item)}
+                                                    title="Edit employee"
+                                                    className="rounded-lg p-2 text-gray-400 transition hover:bg-green-50 hover:text-green-700"
+                                                >
+                                                    <Pencil size={16} />
+                                                </button>
+                                                <button
+                                                    onClick={() => deleteStaff(item.id)}
+                                                    title="Delete employee"
+                                                    className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+
+                            {filteredStaff.length === 0 && (
+                                <tr>
+                                    <td colSpan="7" className="px-5 py-16 text-center">
+                                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 text-gray-400">
+                                            <UserRound size={25} />
+                                        </div>
+                                        <p className="mt-3 text-sm font-semibold text-gray-700">
+                                            No employees found
+                                        </p>
+                                        <p className="mt-1 text-xs text-gray-400">
+                                            Try another search term or change your filters.
+                                        </p>
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div className="border-t border-gray-100 bg-[#FAFCF9] px-5 py-3">
+                    <p className="text-[11px] text-gray-400">
+                        Showing {filteredStaff.length} of {staff.length} employees
+                    </p>
+                </div>
+            </div>
+
+            {/* Modals */}
+            {modalOpen && (
+                <StaffModal
+                    staff={editingStaff}
+                    onClose={() => {
+                        setModalOpen(false);
+                        setEditingStaff(null);
+                    }}
+                    onSave={saveStaff}
+                />
+            )}
+
+            {viewingStaff && (
+                <StaffDetailsModal
+                    staff={viewingStaff}
+                    onClose={() => setViewingStaff(null)}
+                    onEdit={openEdit}
+                    onStatusChange={updateStatus}
+                />
+            )}
+        </div>
+    );
+}

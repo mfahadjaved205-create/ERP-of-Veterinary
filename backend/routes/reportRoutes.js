@@ -11,8 +11,18 @@ const {
 } = require("../controllers/reportController");
 
 const { protect } = require("../middleware/authMiddleware");
+const validate = require("../middleware/validateMiddleware");
 
-router.get("/revenue", protect, getRevenueReport);
+const {
+  revenueReportSchema
+} = require("../validators/reportValidator");
+
+router.get(
+  "/revenue",
+  protect,
+  validate(revenueReportSchema),
+  getRevenueReport
+);
 
 router.get("/appointments", protect, getAppointmentReport);
 
