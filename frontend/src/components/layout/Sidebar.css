@@ -282,3 +282,15 @@
     transition: none;
   }
 }
+/* Prevent interaction with closed mobile sidebar */
+@media (max-width: 760px) {
+  .vet-sidebar:not(.mobile-sidebar-open) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .vet-sidebar.mobile-sidebar-open {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}

@@ -51,6 +51,7 @@ const money = (amount) =>
   `Rs. ${Number(amount).toLocaleString("en-PK")}`;
 
 const today = new Date();
+
 const todayString = [
   today.getFullYear(),
   String(today.getMonth() + 1).padStart(2, "0"),
@@ -61,9 +62,7 @@ const getDateRange = (type) => {
   const end = new Date();
   const start = new Date();
 
-  if (type === "Daily") {
-    // Current day
-  } else if (type === "Weekly") {
+  if (type === "Weekly") {
     start.setDate(start.getDate() - 6);
   } else if (type === "Monthly") {
     start.setDate(1);
@@ -108,10 +107,12 @@ export default function Reports() {
   );
 
   const totalAppointments = reportData[0].total;
+
   const totalPatients = speciesData.reduce(
     (sum, item) => sum + item.count,
     0
   );
+
   const totalLabTests = reportData[1].total;
 
   const completedActivities = reportData.reduce(
@@ -194,11 +195,14 @@ export default function Reports() {
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
+
     link.href = url;
     link.download = `VetCare-Pro-Reports-${startDate}-to-${endDate}.csv`;
+
     document.body.appendChild(link);
     link.click();
     link.remove();
+
     URL.revokeObjectURL(url);
   };
 
@@ -207,16 +211,39 @@ export default function Reports() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5 pb-6 sm:space-y-6 sm:pb-8">
+      <style>
+        {`
+          @media print {
+            body {
+              background: white !important;
+            }
+
+            button,
+            select,
+            input,
+            .no-print {
+              display: none !important;
+            }
+
+            .report-print {
+              box-shadow: none !important;
+              border: 1px solid #ddd !important;
+              break-inside: avoid;
+            }
+          }
+        `}
+      </style>
+
       {/* Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
+      <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-emerald-700">
             <BarChart3 size={15} />
             CLINIC PERFORMANCE
           </div>
 
-          <h1 className="text-2xl font-bold text-[#173D2D]">
+          <h1 className="text-xl font-bold text-[#173D2D] sm:text-2xl">
             Reports & Analytics
           </h1>
 
@@ -225,10 +252,10 @@ export default function Reports() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="no-print grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <button
             onClick={handlePrint}
-            className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+            className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 sm:px-4"
           >
             <Printer size={17} />
             Print
@@ -236,7 +263,7 @@ export default function Reports() {
 
           <button
             onClick={exportCSV}
-            className="flex items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24563E]"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24563E] sm:px-4"
           >
             <Download size={17} />
             Export CSV
@@ -245,12 +272,13 @@ export default function Reports() {
       </div>
 
       {/* Date Filter */}
-      <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+      <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
         <div className="mb-4 flex items-center gap-2">
           <div className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
             <Filter size={17} />
           </div>
-          <div>
+
+          <div className="min-w-0">
             <h2 className="text-sm font-bold text-gray-800">
               Report Filters
             </h2>
@@ -260,8 +288,8 @@ export default function Reports() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-          <div className="lg:w-48">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="min-w-0 lg:w-48">
             <label className="mb-1.5 block text-xs font-semibold text-gray-600">
               Report Period
             </label>
@@ -279,11 +307,12 @@ export default function Reports() {
             </select>
           </div>
 
-          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-gray-600">
                 Start Date
               </label>
+
               <input
                 type="date"
                 value={startDate}
@@ -292,14 +321,15 @@ export default function Reports() {
                   setStartDate(e.target.value);
                   setPeriod("Custom");
                 }}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
+                className="w-full min-w-0 rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-gray-600">
                 End Date
               </label>
+
               <input
                 type="date"
                 value={endDate}
@@ -309,22 +339,22 @@ export default function Reports() {
                   setEndDate(e.target.value);
                   setPeriod("Custom");
                 }}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
+                className="w-full min-w-0 rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
               />
             </div>
           </div>
 
           <button
             onClick={handleReset}
-            className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+            className="no-print flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 lg:w-auto"
           >
             <RefreshCw size={15} />
             Reset
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
-          <p className="text-xs text-gray-500">
+        <div className="mt-3 flex min-w-0 flex-col items-start justify-between gap-2 border-t border-gray-100 pt-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <p className="break-all text-xs text-gray-500">
             <CalendarDays size={13} className="mr-1 inline" />
             Selected Range: {filteredRangeLabel}
           </p>
@@ -336,15 +366,15 @@ export default function Reports() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-gray-500">Total Revenue</p>
-            <div className="rounded-lg bg-emerald-50 p-1.5 text-emerald-600">
+            <div className="shrink-0 rounded-lg bg-emerald-50 p-1.5 text-emerald-600">
               <DollarSign size={18} />
             </div>
           </div>
-          <h2 className="mt-1 text-2xl font-bold text-gray-800">
+          <h2 className="mt-1 break-words text-xl font-bold text-gray-800 sm:text-2xl">
             {money(totalRevenue)}
           </h2>
           <p className="mt-1 flex items-center gap-1 text-xs text-emerald-600">
@@ -353,10 +383,10 @@ export default function Reports() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
+        <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-gray-500">Appointments</p>
-            <div className="rounded-lg bg-blue-50 p-1.5 text-blue-600">
+            <div className="shrink-0 rounded-lg bg-blue-50 p-1.5 text-blue-600">
               <CalendarDays size={18} />
             </div>
           </div>
@@ -366,10 +396,10 @@ export default function Reports() {
           <p className="mt-1 text-xs text-gray-400">Total appointments</p>
         </div>
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
+        <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-gray-500">Total Patients</p>
-            <div className="rounded-lg bg-purple-50 p-1.5 text-purple-600">
+            <div className="shrink-0 rounded-lg bg-purple-50 p-1.5 text-purple-600">
               <PawPrint size={18} />
             </div>
           </div>
@@ -379,10 +409,10 @@ export default function Reports() {
           <p className="mt-1 text-xs text-gray-400">Registered animals</p>
         </div>
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
+        <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-gray-500">Lab Tests</p>
-            <div className="rounded-lg bg-amber-50 p-1.5 text-amber-600">
+            <div className="shrink-0 rounded-lg bg-amber-50 p-1.5 text-amber-600">
               <FlaskConical size={18} />
             </div>
           </div>
@@ -394,8 +424,8 @@ export default function Reports() {
       </div>
 
       {/* Revenue Chart */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+      <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-5">
+        <div className="mb-5 flex min-w-0 flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-bold text-gray-800">Revenue Overview</h2>
             <p className="mt-1 text-xs text-gray-400">
@@ -403,22 +433,22 @@ export default function Reports() {
             </p>
           </div>
 
-          <div className="text-right">
+          <div className="sm:text-right">
             <p className="text-xs text-gray-400">Total Revenue</p>
-            <p className="text-lg font-bold text-[#173D2D]">
+            <p className="break-words text-lg font-bold text-[#173D2D]">
               {money(totalRevenue)}
             </p>
           </div>
         </div>
 
         {filteredRevenue.length > 0 ? (
-          <div className="flex h-56 items-end justify-around gap-2 border-b border-gray-200 px-1 sm:gap-3 sm:px-2">
+          <div className="flex h-56 min-w-0 items-end justify-around gap-1 overflow-x-auto border-b border-gray-200 px-1 sm:gap-3 sm:px-2">
             {filteredRevenue.map((item) => (
               <div
                 key={item.month}
-                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
+                className="flex h-full min-w-[30px] flex-1 flex-col items-center justify-end gap-2"
               >
-                <span className="text-[10px] font-medium text-gray-500 sm:text-xs">
+                <span className="whitespace-nowrap text-[10px] font-medium text-gray-500 sm:text-xs">
                   {(item.revenue / 1000).toFixed(0)}k
                 </span>
 
@@ -431,7 +461,7 @@ export default function Reports() {
                   }}
                 />
 
-                <span className="pb-2 text-xs font-medium text-gray-500">
+                <span className="pb-2 text-[10px] font-medium text-gray-500 sm:text-xs">
                   {item.month}
                 </span>
               </div>
@@ -451,52 +481,50 @@ export default function Reports() {
       </div>
 
       {/* Operational Reports */}
-      <div className="rounded-xl border border-gray-100 bg-white shadow-sm">
-        <div className="border-b border-gray-100 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-bold text-gray-800">
-                Operational Reports
-              </h2>
-              <p className="mt-1 text-xs text-gray-400">
-                Activity summary across clinic departments
-              </p>
-            </div>
-
-            <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-              {completionRate}% Completed
-            </span>
+      <div className="report-print min-w-0 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+        <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-3 sm:flex-row sm:items-center sm:p-4">
+          <div className="min-w-0">
+            <h2 className="font-bold text-gray-800">
+              Operational Reports
+            </h2>
+            <p className="mt-1 text-xs text-gray-400">
+              Activity summary across clinic departments
+            </p>
           </div>
+
+          <span className="w-fit rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+            {completionRate}% Completed
+          </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[650px] text-left">
             <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
               <tr>
-                <th className="px-5 py-3">Department</th>
-                <th className="px-5 py-3">Total</th>
-                <th className="px-5 py-3">Completed</th>
-                <th className="px-5 py-3">Pending</th>
-                <th className="px-5 py-3">Cancelled</th>
+                <th className="px-4 py-3 sm:px-5">Department</th>
+                <th className="px-4 py-3 sm:px-5">Total</th>
+                <th className="px-4 py-3 sm:px-5">Completed</th>
+                <th className="px-4 py-3 sm:px-5">Pending</th>
+                <th className="px-4 py-3 sm:px-5">Cancelled</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
               {reportData.map((item) => (
                 <tr key={item.category} className="transition hover:bg-gray-50">
-                  <td className="px-5 py-3.5 text-sm font-semibold text-gray-800">
+                  <td className="px-4 py-3.5 text-sm font-semibold text-gray-800 sm:px-5">
                     {item.category}
                   </td>
-                  <td className="px-5 py-3.5 text-sm text-gray-600">
+                  <td className="px-4 py-3.5 text-sm text-gray-600 sm:px-5">
                     {item.total}
                   </td>
-                  <td className="px-5 py-3.5 text-sm font-medium text-emerald-700">
+                  <td className="px-4 py-3.5 text-sm font-medium text-emerald-700 sm:px-5">
                     {item.completed}
                   </td>
-                  <td className="px-5 py-3.5 text-sm text-amber-600">
+                  <td className="px-4 py-3.5 text-sm text-amber-600 sm:px-5">
                     {item.pending}
                   </td>
-                  <td className="px-5 py-3.5 text-sm text-red-500">
+                  <td className="px-4 py-3.5 text-sm text-red-500 sm:px-5">
                     {item.cancelled}
                   </td>
                 </tr>
@@ -507,10 +535,10 @@ export default function Reports() {
       </div>
 
       {/* Patient & Pharmacy Reports */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center gap-2">
-            <PawPrint size={18} className="text-emerald-700" />
+            <PawPrint size={18} className="shrink-0 text-emerald-700" />
             <h2 className="font-bold text-gray-800">Patients by Species</h2>
           </div>
 
@@ -522,11 +550,11 @@ export default function Reports() {
 
               return (
                 <div key={item.name}>
-                  <div className="mb-1.5 flex justify-between text-sm">
+                  <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
                     <span className="font-medium text-gray-600">
                       {item.name}
                     </span>
-                    <span className="font-semibold text-gray-800">
+                    <span className="shrink-0 font-semibold text-gray-800">
                       {item.count} ({percentage}%)
                     </span>
                   </div>
@@ -543,40 +571,40 @@ export default function Reports() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="report-print min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center gap-2">
-            <Pill size={18} className="text-emerald-700" />
+            <Pill size={18} className="shrink-0 text-emerald-700" />
             <h2 className="font-bold text-gray-800">Pharmacy Summary</h2>
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Receipt size={17} />
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 p-3">
+              <div className="flex min-w-0 items-center gap-2 text-sm text-gray-600">
+                <Receipt size={17} className="shrink-0" />
                 Total Orders
               </div>
               <span className="font-bold text-gray-800">64</span>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-emerald-50 p-3">
-              <div className="flex items-center gap-2 text-sm text-emerald-700">
-                <CheckCircle2 size={17} />
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 p-3">
+              <div className="flex min-w-0 items-center gap-2 text-sm text-emerald-700">
+                <CheckCircle2 size={17} className="shrink-0" />
                 Completed Orders
               </div>
               <span className="font-bold text-emerald-700">58</span>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-amber-50 p-3">
-              <div className="flex items-center gap-2 text-sm text-amber-700">
-                <Clock size={17} />
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-50 p-3">
+              <div className="flex min-w-0 items-center gap-2 text-sm text-amber-700">
+                <Clock size={17} className="shrink-0" />
                 Pending Orders
               </div>
               <span className="font-bold text-amber-700">4</span>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-red-50 p-3">
-              <div className="flex items-center gap-2 text-sm text-red-600">
-                <XCircle size={17} />
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-red-50 p-3">
+              <div className="flex min-w-0 items-center gap-2 text-sm text-red-600">
+                <XCircle size={17} className="shrink-0" />
                 Cancelled Orders
               </div>
               <span className="font-bold text-red-600">2</span>
@@ -586,11 +614,11 @@ export default function Reports() {
       </div>
 
       {/* Footer */}
-      <div className="flex items-start gap-2 rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+      <div className="flex min-w-0 items-start gap-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-3 text-xs text-amber-800 sm:px-4">
         <FileSpreadsheet size={16} className="mt-0.5 shrink-0" />
-        <div>
+        <div className="min-w-0">
           <p className="font-semibold">Demo Report Data</p>
-          <p className="mt-1">
+          <p className="mt-1 leading-relaxed">
             These reports currently use sample data. Live appointments,
             revenue, patients, laboratory and pharmacy records will be
             connected during backend integration.

@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import {
     Pill,
@@ -23,7 +22,6 @@ import {
     Factory,
     Barcode,
     ClipboardList,
-    Filter,
     CheckCircle2,
     ArrowUpRight,
     ArrowDownRight,
@@ -31,6 +29,7 @@ import {
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
+
 const dateAfter = (days) => {
     const date = new Date(today);
     date.setDate(date.getDate() + days);
@@ -113,7 +112,7 @@ const emptyForm = {
 };
 
 const inputClass =
-    "w-full rounded-xl border border-gray-200 bg-[#FAFCF9] px-3.5 py-2.5 text-sm text-gray-700 outline-none transition focus:border-[#3D8060] focus:ring-4 focus:ring-green-50";
+    "w-full min-w-0 rounded-xl border border-gray-200 bg-[#FAFCF9] px-3.5 py-2.5 text-sm text-gray-700 outline-none transition focus:border-[#3D8060] focus:ring-4 focus:ring-green-50";
 
 const formatCurrency = (amount) =>
     `Rs. ${Number(amount || 0).toLocaleString("en-PK")}`;
@@ -158,7 +157,7 @@ function StatusBadge({ status }) {
     };
 
     return (
-        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${styles[status]}`}>
+        <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${styles[status]}`}>
             {status}
         </span>
     );
@@ -177,7 +176,7 @@ function ExpiryBadge({ expiry }) {
     };
 
     return (
-        <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${styles[result.label]}`}>
+        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${styles[result.label]}`}>
             {result.label}
         </span>
     );
@@ -185,14 +184,14 @@ function ExpiryBadge({ expiry }) {
 
 function StatCard({ title, value, icon: Icon, color, subtitle }) {
     return (
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-gray-500">{title}</p>
-                <div className={`rounded-lg p-1.5 ${color}`}>
+                <div className={`shrink-0 rounded-lg p-1.5 ${color}`}>
                     <Icon size={18} />
                 </div>
             </div>
-            <p className="mt-2 text-2xl font-bold tracking-tight text-[#142D23]">
+            <p className="mt-2 break-words text-2xl font-bold tracking-tight text-[#142D23]">
                 {value}
             </p>
             <p className="mt-1 text-[11px] text-gray-400">{subtitle}</p>
@@ -273,43 +272,47 @@ function MedicineForm({ medicine, medicines, onClose, onSave }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#102F23]/55 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#102F23]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4"
             onClick={onClose}
         >
             <div
-                className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-                    <div>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 sm:py-5">
+                    <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#3D8060]">
                             Pharmacy Management
                         </p>
-                        <h2 className="mt-1 text-xl font-bold text-[#142D23]">
+                        <h2 className="mt-1 text-lg font-bold text-[#142D23] sm:text-xl">
                             {medicine ? "Edit Medicine" : "Add New Medicine"}
                         </h2>
                         <p className="mt-1 text-xs text-gray-400">
                             Enter medicine, batch and inventory information.
                         </p>
                     </div>
-                    <button onClick={onClose} type="button" className="rounded-lg bg-gray-50 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600">
+                    <button
+                        onClick={onClose}
+                        type="button"
+                        className="shrink-0 rounded-lg bg-gray-50 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                    >
                         <X size={19} />
                     </button>
                 </div>
 
                 <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-                    <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:space-y-6 sm:px-6 sm:py-5">
                         <section>
                             <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">
                                 Medicine Information
                             </h3>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Medicine Name *
                                     <input className={`${inputClass} mt-1.5`} value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Medicine name" required />
                                 </label>
 
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Category *
                                     <select className={`${inputClass} mt-1.5`} value={form.category} onChange={(e) => update("category", e.target.value)}>
                                         <option>Antibiotic</option>
@@ -322,12 +325,12 @@ function MedicineForm({ medicine, medicines, onClose, onSave }) {
                                     </select>
                                 </label>
 
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Batch Number *
                                     <input className={`${inputClass} mt-1.5`} value={form.batchNumber} onChange={(e) => update("batchNumber", e.target.value)} placeholder="e.g. AMX-2401" required />
                                 </label>
 
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Manufacturer
                                     <input className={`${inputClass} mt-1.5`} value={form.manufacturer} onChange={(e) => update("manufacturer", e.target.value)} placeholder="Manufacturer name" />
                                 </label>
@@ -339,22 +342,22 @@ function MedicineForm({ medicine, medicines, onClose, onSave }) {
                                 Stock & Pricing
                             </h3>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Available Stock *
                                     <input type="number" min="0" step="1" className={`${inputClass} mt-1.5`} value={form.stock} onChange={(e) => update("stock", e.target.value)} placeholder="Quantity" required />
                                 </label>
 
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Purchase Price (Rs.) *
                                     <input type="number" min="0" step="0.01" className={`${inputClass} mt-1.5`} value={form.purchasePrice} onChange={(e) => update("purchasePrice", e.target.value)} placeholder="Purchase price" required />
                                 </label>
 
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Selling Price (Rs.) *
                                     <input type="number" min="0" step="0.01" className={`${inputClass} mt-1.5`} value={form.price} onChange={(e) => update("price", e.target.value)} placeholder="Selling price" required />
                                 </label>
 
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="min-w-0 text-sm font-medium text-gray-700">
                                     Expiry Date *
                                     <input type="date" className={`${inputClass} mt-1.5`} value={form.expiry} onChange={(e) => update("expiry", e.target.value)} required />
                                 </label>
@@ -365,18 +368,18 @@ function MedicineForm({ medicine, medicines, onClose, onSave }) {
                             <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">
                                 Supplier Information
                             </h3>
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="block text-sm font-medium text-gray-700">
                                 Supplier Name *
                                 <input className={`${inputClass} mt-1.5`} value={form.supplier} onChange={(e) => update("supplier", e.target.value)} placeholder="Supplier name" required />
                             </label>
                         </section>
                     </div>
 
-                    <div className="flex flex-col-reverse gap-3 border-t border-gray-100 bg-white px-6 py-4 sm:flex-row sm:justify-end">
-                        <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50">
+                    <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-white px-4 py-3 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
+                        <button type="button" onClick={onClose} className="w-full rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto">
                             Cancel
                         </button>
-                        <button type="submit" className="rounded-xl bg-[#244B35] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#326849]">
+                        <button type="submit" className="w-full rounded-xl bg-[#244B35] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#326849] sm:w-auto">
                             {medicine ? "Save Changes" : "Add Medicine"}
                         </button>
                     </div>
@@ -419,30 +422,36 @@ function StockAdjustmentModal({ medicine, onClose, onSave }) {
     };
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#102F23]/55 p-4 backdrop-blur-sm" onClick={onClose}>
-            <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-                    <div>
+        <div
+            className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#102F23]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={onClose}
+        >
+            <div
+                className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 sm:py-5">
+                    <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#3D8060]">Inventory Control</p>
                         <h2 className="mt-1 text-lg font-bold text-[#142D23]">Stock Adjustment</h2>
-                        <p className="mt-1 text-xs text-gray-400">{medicine.name} · {medicine.batchNumber}</p>
+                        <p className="mt-1 break-words text-xs text-gray-400">{medicine.name} · {medicine.batchNumber}</p>
                     </div>
-                    <button onClick={onClose} className="rounded-lg bg-gray-50 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600">
+                    <button onClick={onClose} className="shrink-0 rounded-lg bg-gray-50 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600">
                         <X size={18} />
                     </button>
                 </div>
 
-                <form onSubmit={submit} className="space-y-4 p-6">
+                <form onSubmit={submit} className="space-y-4 p-4 sm:p-6">
                     <div className="rounded-xl bg-[#F3F7F1] p-4">
                         <p className="text-xs text-gray-500">Current Available Stock</p>
                         <p className="mt-1 text-2xl font-bold text-[#173D2D]">{medicine.stock} units</p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                        <button type="button" onClick={() => setType("Add")} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${type === "Add" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-gray-200 text-gray-500"}`}>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        <button type="button" onClick={() => setType("Add")} className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold sm:gap-2 sm:px-3 sm:text-sm ${type === "Add" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-gray-200 text-gray-500"}`}>
                             <TrendingUp size={17} /> Add Stock
                         </button>
-                        <button type="button" onClick={() => setType("Reduce")} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${type === "Reduce" ? "border-red-200 bg-red-50 text-red-600" : "border-gray-200 text-gray-500"}`}>
+                        <button type="button" onClick={() => setType("Reduce")} className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold sm:gap-2 sm:px-3 sm:text-sm ${type === "Reduce" ? "border-red-200 bg-red-50 text-red-600" : "border-gray-200 text-gray-500"}`}>
                             <TrendingDown size={17} /> Reduce Stock
                         </button>
                     </div>
@@ -479,9 +488,9 @@ function StockAdjustmentModal({ medicine, onClose, onSave }) {
                         <textarea rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputClass} mt-1.5 resize-none`} placeholder="Add a note about this adjustment..." />
                     </label>
 
-                    <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
-                        <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50">Cancel</button>
-                        <button type="submit" className={`rounded-xl px-5 py-2.5 text-sm font-semibold text-white ${type === "Add" ? "bg-[#244B35] hover:bg-[#326849]" : "bg-red-600 hover:bg-red-700"}`}>
+                    <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end sm:gap-3">
+                        <button type="button" onClick={onClose} className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto">Cancel</button>
+                        <button type="submit" className={`w-full rounded-xl px-5 py-2.5 text-sm font-semibold text-white sm:w-auto ${type === "Add" ? "bg-[#244B35] hover:bg-[#326849]" : "bg-red-600 hover:bg-red-700"}`}>
                             Confirm {type}
                         </button>
                     </div>
@@ -498,22 +507,28 @@ function MedicineDetailsModal({ medicine, history, onClose, onEdit, onAdjust }) 
     const expiry = getExpiryStatus(medicine.expiry);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102F23]/55 p-4 backdrop-blur-sm" onClick={onClose}>
-            <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-start justify-between border-b border-gray-100 px-6 py-5">
+        <div
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#102F23]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={onClose}
+        >
+            <div
+                className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#3D8060]">Pharmacy / Inventory</p>
-                        <h2 className="mt-1 text-xl font-bold text-[#142D23]">Medicine Details</h2>
+                        <h2 className="mt-1 text-lg font-bold text-[#142D23] sm:text-xl">Medicine Details</h2>
                     </div>
-                    <button onClick={onClose} className="rounded-lg bg-gray-50 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"><X size={18} /></button>
+                    <button onClick={onClose} className="shrink-0 rounded-lg bg-gray-50 p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"><X size={18} /></button>
                 </div>
 
-                <div className="space-y-5 p-6">
-                    <div className="flex items-center gap-4 rounded-xl bg-[#F3F7F1] p-4">
-                        <div className="flex size-14 items-center justify-center rounded-xl bg-white text-[#326849] shadow-sm"><Pill size={26} /></div>
+                <div className="space-y-5 p-4 sm:p-6">
+                    <div className="flex items-start gap-3 rounded-xl bg-[#F3F7F1] p-3 sm:items-center sm:gap-4 sm:p-4">
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#326849] shadow-sm sm:size-14"><Pill size={26} /></div>
                         <div className="min-w-0">
-                            <h3 className="text-lg font-bold text-[#142D23]">{medicine.name}</h3>
-                            <p className="text-sm text-gray-500">{medicine.category} · Batch {medicine.batchNumber}</p>
+                            <h3 className="break-words text-base font-bold text-[#142D23] sm:text-lg">{medicine.name}</h3>
+                            <p className="break-words text-xs text-gray-500 sm:text-sm">{medicine.category} · Batch {medicine.batchNumber}</p>
                             <div className="mt-2 flex flex-wrap gap-2">
                                 <StatusBadge status={getStockStatus(medicine.stock)} />
                                 <ExpiryBadge expiry={medicine.expiry} />
@@ -521,56 +536,50 @@ function MedicineDetailsModal({ medicine, history, onClose, onEdit, onAdjust }) 
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-gray-100 p-4">
+                    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+                        <div className="rounded-xl border border-gray-100 p-3 sm:p-4">
                             <Package size={18} className="text-[#3D8060]" />
                             <p className="mt-2 text-xs text-gray-400">Available Stock</p>
                             <p className="mt-1 text-lg font-bold text-[#142D23]">{medicine.stock} units</p>
                         </div>
-                        <div className="rounded-xl border border-gray-100 p-4">
+                        <div className="rounded-xl border border-gray-100 p-3 sm:p-4">
                             <CircleDollarSign size={18} className="text-[#3D8060]" />
                             <p className="mt-2 text-xs text-gray-400">Selling Price</p>
-                            <p className="mt-1 text-lg font-bold text-[#142D23]">{formatCurrency(medicine.price)}</p>
+                            <p className="mt-1 break-words text-lg font-bold text-[#142D23]">{formatCurrency(medicine.price)}</p>
                         </div>
-                        <div className="rounded-xl border border-gray-100 p-4">
+                        <div className="rounded-xl border border-gray-100 p-3 sm:p-4">
                             <TrendingDown size={18} className="text-blue-600" />
                             <p className="mt-2 text-xs text-gray-400">Purchase Price</p>
-                            <p className="mt-1 text-lg font-bold text-gray-800">{formatCurrency(medicine.purchasePrice)}</p>
+                            <p className="mt-1 break-words text-lg font-bold text-gray-800">{formatCurrency(medicine.purchasePrice)}</p>
                         </div>
-                        <div className="rounded-xl border border-gray-100 p-4">
+                        <div className="rounded-xl border border-gray-100 p-3 sm:p-4">
                             <CalendarDays size={18} className="text-amber-600" />
                             <p className="mt-2 text-xs text-gray-400">Expiry Date</p>
                             <p className="mt-1 text-sm font-bold text-gray-800">{formatDate(medicine.expiry)}</p>
                         </div>
                     </div>
 
-                    <div className="space-y-3 rounded-xl border border-gray-100 p-4">
-                        <div className="flex justify-between gap-3 text-sm">
-                            <span className="flex items-center gap-2 text-gray-500"><Tag size={15} /> Category</span>
-                            <span className="font-semibold text-gray-800">{medicine.category}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                            <span className="flex items-center gap-2 text-gray-500"><Barcode size={15} /> Batch Number</span>
-                            <span className="font-semibold text-gray-800">{medicine.batchNumber}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                            <span className="flex items-center gap-2 text-gray-500"><Factory size={15} /> Manufacturer</span>
-                            <span className="font-semibold text-gray-800">{medicine.manufacturer || "Not added"}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                            <span className="flex items-center gap-2 text-gray-500"><Building2 size={15} /> Supplier</span>
-                            <span className="font-semibold text-gray-800">{medicine.supplier}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                            <span className="flex items-center gap-2 text-gray-500"><Clock3 size={15} /> Expiry Alert</span>
-                            <span className={`font-semibold ${expiry.label === "Expired" || expiry.label === "Within 30 Days" ? "text-red-600" : "text-gray-700"}`}>{expiry.label}</span>
-                        </div>
+                    <div className="space-y-3 rounded-xl border border-gray-100 p-3 sm:p-4">
+                        {[
+                            { label: "Category", value: medicine.category, icon: Tag },
+                            { label: "Batch Number", value: medicine.batchNumber, icon: Barcode },
+                            { label: "Manufacturer", value: medicine.manufacturer || "Not added", icon: Factory },
+                            { label: "Supplier", value: medicine.supplier, icon: Building2 },
+                            { label: "Expiry Alert", value: expiry.label, icon: Clock3 },
+                        ].map(({ label, value, icon: Icon }) => (
+                            <div key={label} className="flex items-start justify-between gap-3 text-sm">
+                                <span className="flex shrink-0 items-center gap-2 text-gray-500">
+                                    <Icon size={15} /> {label}
+                                </span>
+                                <span className="min-w-0 break-words text-right font-semibold text-gray-800">{value}</span>
+                            </div>
+                        ))}
                     </div>
 
                     <div>
-                        <div className="mb-3 flex items-center justify-between">
+                        <div className="mb-3 flex items-center justify-between gap-2">
                             <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800"><History size={16} /> Recent Stock History</h3>
-                            <span className="text-xs text-gray-400">{medicineHistory.length} record(s)</span>
+                            <span className="shrink-0 text-xs text-gray-400">{medicineHistory.length} record(s)</span>
                         </div>
                         {medicineHistory.length === 0 ? (
                             <p className="rounded-xl bg-gray-50 px-4 py-5 text-center text-xs text-gray-400">No stock adjustments recorded yet.</p>
@@ -579,7 +588,7 @@ function MedicineDetailsModal({ medicine, history, onClose, onEdit, onAdjust }) 
                                 {medicineHistory.slice(0, 8).map((entry) => (
                                     <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 p-3">
                                         <div className="flex min-w-0 items-center gap-2">
-                                            <div className={`rounded-lg p-2 ${entry.type === "Add" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
+                                            <div className={`shrink-0 rounded-lg p-2 ${entry.type === "Add" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
                                                 {entry.type === "Add" ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
                                             </div>
                                             <div className="min-w-0">
@@ -596,7 +605,7 @@ function MedicineDetailsModal({ medicine, history, onClose, onEdit, onAdjust }) 
                         )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:gap-3">
                         <button onClick={() => onAdjust(medicine)} className="flex items-center justify-center gap-2 rounded-xl border border-[#244B35] px-3 py-3 text-sm font-semibold text-[#244B35] hover:bg-green-50">
                             <PackagePlus size={16} /> Adjust Stock
                         </button>
@@ -784,17 +793,17 @@ export default function Pharmacy() {
         .sort((a, b) => a.expiryInfo.days - b.expiryInfo.days);
 
     return (
-        <div className="space-y-6 pb-8">
+        <div className="min-w-0 space-y-5 pb-6 sm:space-y-6 sm:pb-8">
             {/* Header */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                    <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#3D8060]">
+                <div className="min-w-0">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#3D8060]">
                         <Building2 size={14} />
                         CLINIC WORKSPACE
                         <span className="text-gray-300">/</span>
                         <span className="text-gray-400">Pharmacy</span>
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-[#142D23]">
+                    <h1 className="text-xl font-bold tracking-tight text-[#142D23] sm:text-2xl">
                         Pharmacy Management
                     </h1>
                     <p className="mt-1 text-sm text-gray-500">
@@ -805,7 +814,7 @@ export default function Pharmacy() {
                 <button
                     type="button"
                     onClick={openAddForm}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#326849]"
+                    className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#326849] sm:w-auto"
                 >
                     <Plus size={18} />
                     Add Medicine
@@ -821,10 +830,10 @@ export default function Pharmacy() {
             </section>
 
             {/* Expiry Alerts */}
-            <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-                <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
-                    <div>
-                        <div className="flex items-center gap-2">
+            <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm sm:rounded-2xl">
+                <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
                             <AlertTriangle size={18} className="text-amber-600" />
                             <h2 className="font-bold text-gray-800">Expiry Alerts</h2>
                             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
@@ -846,24 +855,24 @@ export default function Pharmacy() {
                 </div>
 
                 {expiryAlerts.length === 0 ? (
-                    <div className="flex items-center gap-3 px-5 py-6 text-sm text-emerald-700">
-                        <CheckCircle2 size={19} />
+                    <div className="flex items-center gap-3 px-4 py-6 text-sm text-emerald-700 sm:px-5">
+                        <CheckCircle2 size={19} className="shrink-0" />
                         No expiry alerts. Your listed medicines have more than 90 days remaining.
                     </div>
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {expiryAlerts.slice(0, 5).map((medicine) => (
-                            <div key={medicine.id} className="flex flex-col justify-between gap-2 px-5 py-3 sm:flex-row sm:items-center">
-                                <div className="flex items-center gap-3">
-                                    <div className={`rounded-lg p-2 ${medicine.expiryInfo.days < 0 ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"}`}>
+                            <div key={medicine.id} className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <div className={`shrink-0 rounded-lg p-2 ${medicine.expiryInfo.days < 0 ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"}`}>
                                         <CalendarDays size={17} />
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-sm font-semibold text-gray-800">{medicine.name}</p>
-                                        <p className="text-xs text-gray-400">Batch: {medicine.batchNumber} · {medicine.stock} units</p>
+                                        <p className="break-words text-xs text-gray-400">Batch: {medicine.batchNumber} · {medicine.stock} units</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 pl-12 sm:pl-0">
+                                <div className="flex flex-wrap items-center gap-3 pl-11 sm:pl-0">
                                     <span className="text-xs text-gray-500">{formatDate(medicine.expiry)}</span>
                                     <ExpiryBadge expiry={medicine.expiry} />
                                 </div>
@@ -874,8 +883,8 @@ export default function Pharmacy() {
             </section>
 
             {/* Inventory */}
-            <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-                <div className="flex flex-col gap-4 border-b border-gray-100 p-5">
+            <section className="min-w-0 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm sm:rounded-2xl">
+                <div className="flex flex-col gap-4 border-b border-gray-100 p-4 sm:p-5">
                     <div>
                         <h2 className="text-lg font-bold text-[#142D23]">Medicine Inventory</h2>
                         <p className="mt-1 text-sm text-gray-500">
@@ -883,8 +892,8 @@ export default function Pharmacy() {
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_190px_190px]">
-                        <div className="relative">
+                    <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px]">
+                        <div className="relative min-w-0">
                             <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                             <input
                                 type="text"
@@ -912,8 +921,8 @@ export default function Pharmacy() {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[1150px] text-left">
+                <div className="w-full overflow-x-auto">
+                    <table className="w-full min-w-[1050px] text-left">
                         <thead className="bg-[#F6F8F5]">
                             <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
                                 <th className="px-5 py-4">Medicine</th>
@@ -998,7 +1007,7 @@ export default function Pharmacy() {
                     </table>
                 </div>
 
-                <div className="border-t border-gray-100 bg-[#FAFCF9] px-5 py-3">
+                <div className="border-t border-gray-100 bg-[#FAFCF9] px-4 py-3 sm:px-5">
                     <p className="text-xs text-gray-400">
                         Showing {filteredMedicines.length} of {medicines.length} medicine batches
                     </p>
@@ -1006,8 +1015,8 @@ export default function Pharmacy() {
             </section>
 
             {/* Stock History */}
-            <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+            <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm sm:rounded-2xl">
+                <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
                     <div>
                         <h2 className="flex items-center gap-2 font-bold text-gray-800">
                             <History size={18} className="text-[#3D8060]" />
@@ -1015,7 +1024,7 @@ export default function Pharmacy() {
                         </h2>
                         <p className="mt-1 text-xs text-gray-400">Latest inventory adjustments in this session.</p>
                     </div>
-                    <span className="rounded-full bg-[#EAF2EC] px-3 py-1 text-xs font-bold text-[#24583D]">
+                    <span className="w-fit rounded-full bg-[#EAF2EC] px-3 py-1 text-xs font-bold text-[#24583D]">
                         {history.length} Records
                     </span>
                 </div>
@@ -1029,18 +1038,18 @@ export default function Pharmacy() {
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {history.slice(0, 8).map((entry) => (
-                            <div key={entry.id} className="flex flex-col justify-between gap-2 px-5 py-3 sm:flex-row sm:items-center">
-                                <div className="flex items-center gap-3">
-                                    <div className={`rounded-lg p-2 ${entry.type === "Add" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
+                            <div key={entry.id} className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <div className={`shrink-0 rounded-lg p-2 ${entry.type === "Add" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
                                         {entry.type === "Add" ? <TrendingUp size={17} /> : <TrendingDown size={17} />}
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-sm font-semibold text-gray-800">{entry.medicineName}</p>
-                                        <p className="mt-0.5 text-xs text-gray-400">{entry.reason} · {new Date(entry.date).toLocaleString()}</p>
-                                        {entry.notes && <p className="mt-1 text-xs text-gray-500">{entry.notes}</p>}
+                                        <p className="mt-0.5 break-words text-xs text-gray-400">{entry.reason} · {new Date(entry.date).toLocaleString()}</p>
+                                        {entry.notes && <p className="mt-1 break-words text-xs text-gray-500">{entry.notes}</p>}
                                     </div>
                                 </div>
-                                <span className={`pl-12 text-sm font-bold sm:pl-0 ${entry.type === "Add" ? "text-emerald-700" : "text-red-600"}`}>
+                                <span className={`pl-11 text-sm font-bold sm:pl-0 ${entry.type === "Add" ? "text-emerald-700" : "text-red-600"}`}>
                                     {entry.type === "Add" ? "+" : "-"}{entry.quantity} units
                                 </span>
                             </div>

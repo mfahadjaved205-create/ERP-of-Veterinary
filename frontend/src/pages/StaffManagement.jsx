@@ -18,71 +18,18 @@ import {
     Clock3,
     Wallet,
     Eye,
-    MoreHorizontal,
     Building2,
     ShieldCheck,
     ArrowUpRight,
     UserRound,
-    MapPin,
-    Briefcase,
 } from "lucide-react";
 
 const initialStaff = [
-    {
-        id: 1,
-        name: "Dr. Ali Hassan",
-        role: "Veterinarian",
-        department: "Clinical",
-        phone: "0300-1234567",
-        email: "ali@vetcarepro.com",
-        joiningDate: "2024-01-15",
-        salary: 65000,
-        status: "Active",
-    },
-    {
-        id: 2,
-        name: "Dr. Sara Ahmed",
-        role: "Veterinarian",
-        department: "Clinical",
-        phone: "0301-7654321",
-        email: "sara@vetcarepro.com",
-        joiningDate: "2024-03-10",
-        salary: 60000,
-        status: "Active",
-    },
-    {
-        id: 3,
-        name: "Usman Tariq",
-        role: "Lab Technician",
-        department: "Laboratory",
-        phone: "0302-4567890",
-        email: "usman@vetcarepro.com",
-        joiningDate: "2024-05-20",
-        salary: 40000,
-        status: "Active",
-    },
-    {
-        id: 4,
-        name: "Ayesha Noor",
-        role: "Receptionist",
-        department: "Administration",
-        phone: "0303-9876543",
-        email: "ayesha@vetcarepro.com",
-        joiningDate: "2024-07-01",
-        salary: 35000,
-        status: "On Leave",
-    },
-    {
-        id: 5,
-        name: "Bilal Ahmed",
-        role: "Pharmacist",
-        department: "Pharmacy",
-        phone: "0304-1112233",
-        email: "bilal@vetcarepro.com",
-        joiningDate: "2024-09-12",
-        salary: 42000,
-        status: "Active",
-    },
+    { id: 1, name: "Dr. Ali Hassan", role: "Veterinarian", department: "Clinical", phone: "0300-1234567", email: "ali@vetcarepro.com", joiningDate: "2024-01-15", salary: 65000, status: "Active" },
+    { id: 2, name: "Dr. Sara Ahmed", role: "Veterinarian", department: "Clinical", phone: "0301-7654321", email: "sara@vetcarepro.com", joiningDate: "2024-03-10", salary: 60000, status: "Active" },
+    { id: 3, name: "Usman Tariq", role: "Lab Technician", department: "Laboratory", phone: "0302-4567890", email: "usman@vetcarepro.com", joiningDate: "2024-05-20", salary: 40000, status: "Active" },
+    { id: 4, name: "Ayesha Noor", role: "Receptionist", department: "Administration", phone: "0303-9876543", email: "ayesha@vetcarepro.com", joiningDate: "2024-07-01", salary: 35000, status: "On Leave" },
+    { id: 5, name: "Bilal Ahmed", role: "Pharmacist", department: "Pharmacy", phone: "0304-1112233", email: "bilal@vetcarepro.com", joiningDate: "2024-09-12", salary: 42000, status: "Active" },
 ];
 
 const emptyForm = {
@@ -97,7 +44,7 @@ const emptyForm = {
 };
 
 const inputClass =
-    "w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 outline-none transition focus:border-[#3D8060] focus:ring-4 focus:ring-green-50";
+    "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 outline-none transition focus:border-[#3D8060] focus:ring-4 focus:ring-green-50";
 
 const formatSalary = (amount) =>
     `Rs. ${Number(amount || 0).toLocaleString("en-PK")}`;
@@ -127,20 +74,14 @@ function StatusBadge({ status }) {
     };
 
     return (
-        <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${
-                styles[status] || styles.Inactive
-            }`}
-        >
-            <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                    status === "Active"
-                        ? "bg-emerald-500"
-                        : status === "On Leave"
-                          ? "bg-amber-500"
-                          : "bg-gray-400"
-                }`}
-            />
+        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${styles[status] || styles.Inactive}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${
+                status === "Active"
+                    ? "bg-emerald-500"
+                    : status === "On Leave"
+                      ? "bg-amber-500"
+                      : "bg-gray-400"
+            }`} />
             {status}
         </span>
     );
@@ -148,14 +89,14 @@ function StatusBadge({ status }) {
 
 function StatCard({ title, value, icon: Icon, color, subtitle }) {
     return (
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm transition hover:shadow-md">
+            <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-gray-500">{title}</p>
-                <div className={`rounded-lg p-1.5 ${color}`}>
+                <div className={`shrink-0 rounded-lg p-1.5 ${color}`}>
                     <Icon size={18} />
                 </div>
             </div>
-            <p className="mt-2 text-2xl font-bold tracking-tight text-gray-800">
+            <p className="mt-1 break-words text-xl font-bold tracking-tight text-gray-800 sm:text-2xl">
                 {value}
             </p>
             <p className="mt-1 text-[11px] text-gray-400">{subtitle}</p>
@@ -203,15 +144,15 @@ function StaffModal({ staff, onClose, onSave }) {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10251B]/55 p-4 backdrop-blur-sm">
-            <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-5">
-                    <div className="flex items-center gap-3">
-                        <div className="rounded-xl bg-[#EAF2EC] p-2.5 text-[#173D2D]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10251B]/55 p-2 backdrop-blur-sm sm:p-4">
+            <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6 sm:py-5">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="shrink-0 rounded-xl bg-[#EAF2EC] p-2.5 text-[#173D2D]">
                             <UserPlus size={21} />
                         </div>
-                        <div>
-                            <h2 className="text-lg font-bold text-gray-800">
+                        <div className="min-w-0">
+                            <h2 className="text-base font-bold text-gray-800 sm:text-lg">
                                 {staff ? "Edit Employee" : "Add New Employee"}
                             </h2>
                             <p className="mt-0.5 text-xs text-gray-500">
@@ -220,18 +161,19 @@ function StaffModal({ staff, onClose, onSave }) {
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                        className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                     >
                         <X size={19} />
                     </button>
                 </div>
 
-                <form onSubmit={submit} className="space-y-6 p-6">
+                <form onSubmit={submit} className="min-h-0 space-y-5 overflow-y-auto p-4 sm:space-y-6 sm:p-6">
                     <section>
                         <SectionLabel>Personal Information</SectionLabel>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="min-w-0 text-sm font-medium text-gray-700">
                                 Full Name *
                                 <input
                                     className={`${inputClass} mt-1.5`}
@@ -242,7 +184,7 @@ function StaffModal({ staff, onClose, onSave }) {
                                 />
                             </label>
 
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="min-w-0 text-sm font-medium text-gray-700">
                                 Phone Number *
                                 <input
                                     className={`${inputClass} mt-1.5`}
@@ -253,7 +195,7 @@ function StaffModal({ staff, onClose, onSave }) {
                                 />
                             </label>
 
-                            <label className="text-sm font-medium text-gray-700 sm:col-span-2">
+                            <label className="min-w-0 text-sm font-medium text-gray-700 sm:col-span-2">
                                 Email Address *
                                 <input
                                     type="email"
@@ -272,7 +214,7 @@ function StaffModal({ staff, onClose, onSave }) {
                     <section>
                         <SectionLabel>Employment Information</SectionLabel>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="min-w-0 text-sm font-medium text-gray-700">
                                 Job Role
                                 <select
                                     className={`${inputClass} mt-1.5`}
@@ -294,7 +236,7 @@ function StaffModal({ staff, onClose, onSave }) {
                                 </select>
                             </label>
 
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="min-w-0 text-sm font-medium text-gray-700">
                                 Department
                                 <select
                                     className={`${inputClass} mt-1.5`}
@@ -309,7 +251,7 @@ function StaffModal({ staff, onClose, onSave }) {
                                 </select>
                             </label>
 
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="min-w-0 text-sm font-medium text-gray-700">
                                 Joining Date
                                 <input
                                     type="date"
@@ -319,7 +261,7 @@ function StaffModal({ staff, onClose, onSave }) {
                                 />
                             </label>
 
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="min-w-0 text-sm font-medium text-gray-700">
                                 Monthly Salary (PKR)
                                 <input
                                     type="number"
@@ -331,7 +273,7 @@ function StaffModal({ staff, onClose, onSave }) {
                                 />
                             </label>
 
-                            <label className="text-sm font-medium text-gray-700 sm:col-span-2">
+                            <label className="min-w-0 text-sm font-medium text-gray-700 sm:col-span-2">
                                 Employment Status
                                 <select
                                     className={`${inputClass} mt-1.5`}
@@ -346,17 +288,17 @@ function StaffModal({ staff, onClose, onSave }) {
                         </div>
                     </section>
 
-                    <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                    <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end sm:gap-3 sm:pt-5">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                            className="w-full rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 sm:w-auto"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className="rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244B35]"
+                            className="w-full rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244B35] sm:w-auto"
                         >
                             {staff ? "Save Changes" : "Add Employee"}
                         </button>
@@ -373,11 +315,11 @@ function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
     const Icon = roleIcon(staff.role);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10251B]/55 p-4 backdrop-blur-sm">
-            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
-                <div className="relative overflow-hidden bg-[#173D2D] px-6 pb-7 pt-6 text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10251B]/55 p-2 backdrop-blur-sm sm:p-4">
+            <div className="my-auto max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto rounded-xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl">
+                <div className="relative overflow-hidden bg-[#173D2D] px-4 pb-6 pt-5 text-white sm:px-6 sm:pb-7 sm:pt-6">
                     <div className="absolute -right-8 -top-12 h-40 w-40 rounded-full border-[25px] border-white/5" />
-                    <div className="relative flex items-start justify-between">
+                    <div className="relative flex items-start justify-between gap-3">
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-widest text-green-200">
                                 Employee Profile
@@ -386,18 +328,18 @@ function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
                         </div>
                         <button
                             onClick={onClose}
-                            className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20"
+                            className="shrink-0 rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20"
                         >
                             <X size={19} />
                         </button>
                     </div>
 
-                    <div className="relative mt-6 flex items-center gap-4">
-                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
-                            <Icon size={30} />
+                    <div className="relative mt-5 flex min-w-0 items-center gap-3 sm:mt-6 sm:gap-4">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 sm:h-16 sm:w-16">
+                            <Icon size={28} />
                         </div>
-                        <div>
-                            <h3 className="text-lg font-bold">{staff.name}</h3>
+                        <div className="min-w-0">
+                            <h3 className="break-words text-base font-bold sm:text-lg">{staff.name}</h3>
                             <p className="mt-1 text-sm text-green-100">{staff.role}</p>
                             <p className="mt-2 text-xs text-green-200">
                                 EMP-{String(staff.id).slice(-4)}
@@ -406,11 +348,11 @@ function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
                     </div>
                 </div>
 
-                <div className="space-y-5 p-6">
-                    <div className="flex items-center justify-between">
+                <div className="space-y-5 p-4 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-medium text-gray-500">Employment Status</span>
                         <select
-                            className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 outline-none focus:border-green-600"
+                            className="max-w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 outline-none focus:border-green-600"
                             value={staff.status}
                             onChange={(e) => onStatusChange(staff.id, e.target.value)}
                         >
@@ -420,16 +362,16 @@ function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
                         </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-xl bg-[#F3F6F1] p-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="min-w-0 rounded-xl bg-[#F3F6F1] p-3 sm:p-4">
                             <p className="text-xs text-gray-500">Monthly Salary</p>
-                            <p className="mt-2 text-lg font-bold text-[#173D2D]">
+                            <p className="mt-2 break-words text-base font-bold text-[#173D2D] sm:text-lg">
                                 {formatSalary(staff.salary)}
                             </p>
                         </div>
-                        <div className="rounded-xl bg-[#F3F6F1] p-4">
+                        <div className="min-w-0 rounded-xl bg-[#F3F6F1] p-3 sm:p-4">
                             <p className="text-xs text-gray-500">Department</p>
-                            <p className="mt-2 text-sm font-bold text-gray-800">
+                            <p className="mt-2 break-words text-sm font-bold text-gray-800">
                                 {staff.department}
                             </p>
                         </div>
@@ -438,17 +380,18 @@ function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
                     <section>
                         <SectionLabel>Contact Information</SectionLabel>
                         <div className="space-y-3">
-                            <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
-                                <div className="rounded-lg bg-green-50 p-2 text-green-700">
+                            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 p-3">
+                                <div className="shrink-0 rounded-lg bg-green-50 p-2 text-green-700">
                                     <Phone size={17} />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[11px] text-gray-400">Phone Number</p>
-                                    <p className="text-sm font-medium text-gray-700">{staff.phone}</p>
+                                    <p className="break-all text-sm font-medium text-gray-700">{staff.phone}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
-                                <div className="rounded-lg bg-green-50 p-2 text-green-700">
+
+                            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 p-3">
+                                <div className="shrink-0 rounded-lg bg-green-50 p-2 text-green-700">
                                     <Mail size={17} />
                                 </div>
                                 <div className="min-w-0">
@@ -456,11 +399,12 @@ function StaffDetailsModal({ staff, onClose, onEdit, onStatusChange }) {
                                     <p className="break-all text-sm font-medium text-gray-700">{staff.email}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-3">
-                                <div className="rounded-lg bg-green-50 p-2 text-green-700">
+
+                            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 p-3">
+                                <div className="shrink-0 rounded-lg bg-green-50 p-2 text-green-700">
                                     <CalendarDays size={17} />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[11px] text-gray-400">Joining Date</p>
                                     <p className="text-sm font-medium text-gray-700">
                                         {formatDate(staff.joiningDate)}
@@ -494,6 +438,7 @@ export default function StaffManagement() {
 
     const activeCount = staff.filter((item) => item.status === "Active").length;
     const leaveCount = staff.filter((item) => item.status === "On Leave").length;
+
     const totalSalary = staff
         .filter((item) => item.status !== "Inactive")
         .reduce((sum, item) => sum + Number(item.salary || 0), 0);
@@ -576,19 +521,21 @@ export default function StaffManagement() {
     };
 
     return (
-        <div className="space-y-6 pb-8">
+        <div className="min-w-0 space-y-5 pb-6 sm:space-y-6 sm:pb-8">
             {/* Page Header */}
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                    <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#3D8060]">
+            <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="min-w-0">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#3D8060]">
                         <Building2 size={14} />
                         CLINIC WORKSPACE
                         <span className="text-gray-300">/</span>
                         <span className="text-gray-400">People</span>
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-[#173D2D]">
+
+                    <h1 className="text-xl font-bold tracking-tight text-[#173D2D] sm:text-2xl">
                         Staff Management
                     </h1>
+
                     <p className="mt-1 text-sm text-gray-500">
                         Manage your team, employee profiles and clinic workforce.
                     </p>
@@ -596,7 +543,7 @@ export default function StaffManagement() {
 
                 <button
                     onClick={openAdd}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#244B35] hover:shadow-md"
+                    className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244B35] sm:w-auto sm:py-3"
                 >
                     <UserPlus size={17} />
                     Add New Employee
@@ -604,7 +551,7 @@ export default function StaffManagement() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     title="Total Staff"
                     value={staff.length}
@@ -636,24 +583,28 @@ export default function StaffManagement() {
             </div>
 
             {/* Team Overview Banner */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#173D2D] to-[#285B43] px-6 py-5 text-white shadow-sm">
+            <div className="relative min-w-0 overflow-hidden rounded-xl bg-gradient-to-r from-[#173D2D] to-[#285B43] px-4 py-4 text-white shadow-sm sm:rounded-2xl sm:px-6 sm:py-5">
                 <div className="absolute -right-10 -top-20 h-52 w-52 rounded-full border-[35px] border-white/5" />
-                <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
+
+                <div className="relative flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="min-w-0">
                         <div className="flex items-center gap-2 text-green-200">
                             <ShieldCheck size={17} />
                             <span className="text-xs font-semibold uppercase tracking-wider">
                                 Team Overview
                             </span>
                         </div>
+
                         <h2 className="mt-2 text-lg font-bold">
                             Your clinic team at a glance
                         </h2>
+
                         <p className="mt-1 text-sm text-green-100">
                             {activeCount} active team members are currently part of your workforce.
                         </p>
                     </div>
-                    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
+
+                    <div className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm sm:w-auto">
                         <div className="rounded-lg bg-white/10 p-2">
                             <Users size={21} />
                         </div>
@@ -661,15 +612,15 @@ export default function StaffManagement() {
                             <p className="text-2xl font-bold">{staff.length}</p>
                             <p className="text-[11px] text-green-100">Team Members</p>
                         </div>
-                        <ArrowUpRight size={17} className="ml-3 text-green-200" />
+                        <ArrowUpRight size={17} className="ml-auto text-green-200 sm:ml-3" />
                     </div>
                 </div>
             </div>
 
             {/* Search and Filters */}
-            <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-                <div className="flex flex-col gap-3 lg:flex-row">
-                    <div className="relative flex-1">
+            <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
+                <div className="flex min-w-0 flex-col gap-3 lg:flex-row">
+                    <div className="relative min-w-0 flex-1">
                         <Search
                             size={17}
                             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
@@ -682,43 +633,45 @@ export default function StaffManagement() {
                         />
                     </div>
 
-                    <select
-                        className={`${inputClass} lg:w-48`}
-                        value={roleFilter}
-                        onChange={(e) => setRoleFilter(e.target.value)}
-                    >
-                        <option value="All">All Roles</option>
-                        <option>Veterinarian</option>
-                        <option>Lab Technician</option>
-                        <option>Receptionist</option>
-                        <option>Pharmacist</option>
-                        <option>Admin</option>
-                        <option>Assistant</option>
-                        <option>Accountant</option>
-                        <option>Security Guard / Chowkidar</option>
-                        <option>Cleaner</option>
-                        <option>Office Boy</option>
-                        <option>Driver</option>
-                        <option>Other</option>
-                    </select>
+                    <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:contents">
+                        <select
+                            className={`${inputClass} lg:w-48`}
+                            value={roleFilter}
+                            onChange={(e) => setRoleFilter(e.target.value)}
+                        >
+                            <option value="All">All Roles</option>
+                            <option>Veterinarian</option>
+                            <option>Lab Technician</option>
+                            <option>Receptionist</option>
+                            <option>Pharmacist</option>
+                            <option>Admin</option>
+                            <option>Assistant</option>
+                            <option>Accountant</option>
+                            <option>Security Guard / Chowkidar</option>
+                            <option>Cleaner</option>
+                            <option>Office Boy</option>
+                            <option>Driver</option>
+                            <option>Other</option>
+                        </select>
 
-                    <select
-                        className={`${inputClass} lg:w-40`}
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
-                        <option value="All">All Status</option>
-                        <option>Active</option>
-                        <option>On Leave</option>
-                        <option>Inactive</option>
-                    </select>
+                        <select
+                            className={`${inputClass} lg:w-40`}
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                        >
+                            <option value="All">All Status</option>
+                            <option>Active</option>
+                            <option>On Leave</option>
+                            <option>Inactive</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
             {/* Staff Directory */}
-            <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-                <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
-                    <div>
+            <div className="min-w-0 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm sm:rounded-2xl">
+                <div className="flex min-w-0 flex-col justify-between gap-2 border-b border-gray-100 px-3 py-4 sm:flex-row sm:items-center sm:px-5">
+                    <div className="min-w-0">
                         <div className="flex items-center gap-2">
                             <h2 className="font-bold text-gray-800">Staff Directory</h2>
                             <span className="rounded-full bg-[#EAF2EC] px-2.5 py-1 text-[11px] font-bold text-[#24583D]">
@@ -729,13 +682,14 @@ export default function StaffManagement() {
                             Employee records and employment information
                         </p>
                     </div>
+
                     <div className="flex items-center gap-2 text-xs text-gray-400">
                         <Users size={15} className="text-[#3D8060]" />
                         {filteredStaff.length} employee(s) found
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="w-full overflow-x-auto">
                     <table className="w-full min-w-[1050px] text-left">
                         <thead className="bg-[#F6F8F5]">
                             <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
@@ -754,10 +708,7 @@ export default function StaffManagement() {
                                 const Icon = roleIcon(item.role);
 
                                 return (
-                                    <tr
-                                        key={item.id}
-                                        className="transition hover:bg-[#FAFCF9]"
-                                    >
+                                    <tr key={item.id} className="transition hover:bg-[#FAFCF9]">
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF2EC] text-[#24583D]">
@@ -785,18 +736,18 @@ export default function StaffManagement() {
 
                                         <td className="px-5 py-4">
                                             <p className="flex items-center gap-2 text-xs text-gray-600">
-                                                <Phone size={13} className="text-gray-400" />
+                                                <Phone size={13} className="shrink-0 text-gray-400" />
                                                 {item.phone}
                                             </p>
                                             <p className="mt-1 flex items-center gap-2 text-xs text-gray-500">
-                                                <Mail size={13} className="text-gray-400" />
+                                                <Mail size={13} className="shrink-0 text-gray-400" />
                                                 {item.email}
                                             </p>
                                         </td>
 
                                         <td className="px-5 py-4 text-xs font-medium text-gray-600">
                                             <span className="flex items-center gap-2">
-                                                <CalendarDays size={14} className="text-gray-400" />
+                                                <CalendarDays size={14} className="shrink-0 text-gray-400" />
                                                 {formatDate(item.joiningDate)}
                                             </span>
                                         </td>
@@ -862,7 +813,7 @@ export default function StaffManagement() {
                     </table>
                 </div>
 
-                <div className="border-t border-gray-100 bg-[#FAFCF9] px-5 py-3">
+                <div className="border-t border-gray-100 bg-[#FAFCF9] px-3 py-3 sm:px-5">
                     <p className="text-[11px] text-gray-400">
                         Showing {filteredStaff.length} of {staff.length} employees
                     </p>

@@ -17,7 +17,6 @@ import {
   Pencil,
   Trash2,
   Wallet,
-  MoreHorizontal,
 } from "lucide-react";
 
 const initialInvoices = [
@@ -182,7 +181,7 @@ export default function Billing() {
   );
 
   const inputClass =
-    "w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
+    "w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 
   const labelClass =
     "mb-1.5 block text-xs font-semibold text-gray-600";
@@ -248,9 +247,13 @@ export default function Billing() {
 
     const newTotal = getTotal(invoiceData);
 
-    if (Object.values(invoiceData).some(
-      (value) => typeof value === "number" && (!Number.isFinite(value) || value < 0)
-    )) {
+    if (
+      Object.values(invoiceData).some(
+        (value) =>
+          typeof value === "number" &&
+          (!Number.isFinite(value) || value < 0)
+      )
+    ) {
       alert("Please enter valid positive amounts.");
       return;
     }
@@ -338,22 +341,28 @@ export default function Billing() {
     return "bg-red-50 text-red-600";
   };
 
+  const modalOverlay =
+    "fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-5";
+
+  const modalPanel =
+    "my-auto max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-2xl";
+
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5 pb-6 sm:space-y-6 sm:pb-8">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-[#173D2D]">
+      <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-[#173D2D] sm:text-2xl">
             Billing & Invoices
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-xs text-gray-500 sm:text-sm">
             Manage clinic invoices, payments and outstanding balances.
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="flex items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24563E]"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24563E] sm:w-auto"
         >
           <Plus size={17} />
           Create Invoice
@@ -397,18 +406,18 @@ export default function Billing() {
           return (
             <div
               key={stat.label}
-              className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm"
+              className="min-w-0 rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-gray-500">
                   {stat.label}
                 </p>
-                <div className={`rounded-lg p-1.5 ${stat.iconStyle}`}>
+                <div className={`shrink-0 rounded-lg p-1.5 ${stat.iconStyle}`}>
                   <Icon size={18} />
                 </div>
               </div>
 
-              <h2 className="mt-1 text-2xl font-bold text-gray-800">
+              <h2 className="mt-1 break-words text-xl font-bold text-gray-800 sm:text-2xl">
                 {stat.value}
               </h2>
 
@@ -421,17 +430,17 @@ export default function Billing() {
       </div>
 
       {/* Invoice Table */}
-      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-4 lg:flex-row lg:items-center">
-          <div>
+      <div className="min-w-0 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+        <div className="flex min-w-0 flex-col justify-between gap-3 border-b border-gray-100 p-3 sm:p-4 lg:flex-row lg:items-center">
+          <div className="min-w-0">
             <h2 className="font-bold text-gray-800">Invoice Records</h2>
             <p className="mt-1 text-xs text-gray-400">
               View and manage all clinic invoices
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+            <div className="relative min-w-0 flex-1">
               <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -448,7 +457,7 @@ export default function Billing() {
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-emerald-600 sm:w-auto"
             >
               <option value="All">All Payments</option>
               <option value="Paid">Paid</option>
@@ -458,8 +467,8 @@ export default function Billing() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[950px] text-left">
             <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
               <tr>
                 <th className="px-5 py-3">Invoice</th>
@@ -512,7 +521,7 @@ export default function Billing() {
 
                     <td className="px-5 py-3.5">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(status)}`}
+                        className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(status)}`}
                       >
                         {status}
                       </span>
@@ -571,18 +580,18 @@ export default function Billing() {
           </table>
         </div>
 
-        <div className="border-t border-gray-100 px-5 py-3 text-xs text-gray-400">
+        <div className="border-t border-gray-100 px-4 py-3 text-xs text-gray-400 sm:px-5">
           Showing {filteredInvoices.length} of {invoices.length} invoices
         </div>
       </div>
 
       {/* Create / Edit Invoice Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3">
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
-              <div>
-                <h2 className="text-lg font-bold text-[#173D2D]">
+        <div className={modalOverlay}>
+          <div className={`${modalPanel} max-w-2xl`}>
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-3 sm:px-5 sm:py-4">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-[#173D2D] sm:text-lg">
                   {editingId ? "Edit Invoice" : "Create New Invoice"}
                 </h2>
                 <p className="mt-1 text-xs text-gray-400">
@@ -592,21 +601,21 @@ export default function Billing() {
 
               <button
                 onClick={closeForm}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5 p-5">
+            <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-5">
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-gray-800">
                   <PawPrint size={17} className="text-emerald-700" />
                   Patient Information
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label className={labelClass}>Pet Name *</label>
                     <input
                       name="pet"
@@ -618,7 +627,7 @@ export default function Billing() {
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelClass}>Species *</label>
                     <select
                       name="species"
@@ -634,7 +643,7 @@ export default function Billing() {
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelClass}>Owner Name *</label>
                     <input
                       name="owner"
@@ -646,7 +655,7 @@ export default function Billing() {
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelClass}>Invoice Date *</label>
                     <input
                       type="date"
@@ -665,14 +674,14 @@ export default function Billing() {
                   Service Charges (PKR)
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                   {[
                     ["consultation", "Consultation Charges"],
                     ["laboratory", "Laboratory Charges"],
                     ["medicine", "Medicine Charges"],
                     ["other", "Other Service Charges"],
                   ].map(([name, label]) => (
-                    <div key={name}>
+                    <div key={name} className="min-w-0">
                       <label className={labelClass}>{label}</label>
                       <input
                         type="number"
@@ -686,7 +695,7 @@ export default function Billing() {
                     </div>
                   ))}
 
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelClass}>Discount (PKR)</label>
                     <input
                       type="number"
@@ -700,18 +709,18 @@ export default function Billing() {
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-2 rounded-xl bg-[#F3F6F1] p-4">
-                  <div className="flex justify-between text-sm text-gray-600">
+                <div className="mt-4 space-y-2 rounded-xl bg-[#F3F6F1] p-3 sm:p-4">
+                  <div className="flex justify-between gap-3 text-sm text-gray-600">
                     <span>Subtotal</span>
                     <span>{money(subtotal)}</span>
                   </div>
 
-                  <div className="flex justify-between text-sm text-gray-600">
+                  <div className="flex justify-between gap-3 text-sm text-gray-600">
                     <span>Discount</span>
                     <span>- {money(form.discount)}</span>
                   </div>
 
-                  <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-bold text-[#173D2D]">
+                  <div className="flex justify-between gap-3 border-t border-gray-200 pt-2 text-base font-bold text-[#173D2D]">
                     <span>Final Amount</span>
                     <span>{money(finalTotal)}</span>
                   </div>
@@ -724,8 +733,8 @@ export default function Billing() {
                   Payment Information
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label className={labelClass}>Amount Paid (PKR)</label>
                     <input
                       type="number"
@@ -739,7 +748,7 @@ export default function Billing() {
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelClass}>Payment Method</label>
                     <select
                       name="method"
@@ -756,7 +765,7 @@ export default function Billing() {
                   </div>
                 </div>
 
-                <p className="mt-2 text-xs text-gray-500">
+                <p className="mt-2 break-words text-xs text-gray-500">
                   Remaining Due: {money(finalTotal - Number(form.paid || 0))}
                 </p>
               </div>
@@ -765,7 +774,7 @@ export default function Billing() {
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  className="w-full rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -773,7 +782,7 @@ export default function Billing() {
                 <button
                   type="submit"
                   disabled={finalTotal <= 0}
-                  className="rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24563E] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24563E] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {editingId ? "Save Changes" : "Create Invoice"}
                 </button>
@@ -785,11 +794,11 @@ export default function Billing() {
 
       {/* Invoice Details Modal */}
       {selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-100 p-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#173D2D]">
+        <div className={modalOverlay}>
+          <div className={`${modalPanel} max-w-lg`}>
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-5">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-[#173D2D] sm:text-lg">
                   Invoice Details
                 </h2>
                 <p className="mt-1 text-xs text-gray-400">
@@ -799,24 +808,24 @@ export default function Billing() {
 
               <button
                 onClick={() => setSelectedInvoice(null)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
-              <div className="rounded-xl bg-[#F3F6F1] p-4">
+            <div className="space-y-4 p-4 sm:p-5">
+              <div className="rounded-xl bg-[#F3F6F1] p-3 sm:p-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-[#173D2D]">
                   <UserRound size={17} />
                   Patient & Owner
                 </div>
 
-                <p className="mt-3 text-sm font-semibold text-gray-800">
+                <p className="mt-3 break-words text-sm font-semibold text-gray-800">
                   {selectedInvoice.pet} ({selectedInvoice.species})
                 </p>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 break-words text-sm text-gray-500">
                   Owner: {selectedInvoice.owner}
                 </p>
 
@@ -839,35 +848,35 @@ export default function Billing() {
                 ].map(([label, value]) => (
                   <div
                     key={label}
-                    className="flex justify-between border-b border-gray-100 py-2.5 text-sm"
+                    className="flex justify-between gap-3 border-b border-gray-100 py-2.5 text-sm"
                   >
                     <span className="text-gray-500">{label}</span>
-                    <span className="font-medium text-gray-800">
+                    <span className="shrink-0 font-medium text-gray-800">
                       {money(value)}
                     </span>
                   </div>
                 ))}
 
-                <div className="flex justify-between py-2.5 text-sm text-gray-500">
+                <div className="flex justify-between gap-3 py-2.5 text-sm text-gray-500">
                   <span>Discount</span>
-                  <span>- {money(selectedInvoice.discount)}</span>
+                  <span className="shrink-0">- {money(selectedInvoice.discount)}</span>
                 </div>
 
-                <div className="flex justify-between border-t border-gray-200 py-3 text-base font-bold text-[#173D2D]">
+                <div className="flex justify-between gap-3 border-t border-gray-200 py-3 text-base font-bold text-[#173D2D]">
                   <span>Final Total</span>
-                  <span>{money(getTotal(selectedInvoice))}</span>
+                  <span className="shrink-0">{money(getTotal(selectedInvoice))}</span>
                 </div>
 
-                <div className="flex justify-between py-2 text-sm">
+                <div className="flex justify-between gap-3 py-2 text-sm">
                   <span className="text-gray-500">Amount Paid</span>
-                  <span className="font-semibold text-emerald-700">
+                  <span className="shrink-0 font-semibold text-emerald-700">
                     {money(selectedInvoice.paid)}
                   </span>
                 </div>
 
-                <div className="flex justify-between py-2 text-sm">
+                <div className="flex justify-between gap-3 py-2 text-sm">
                   <span className="text-gray-500">Remaining Due</span>
-                  <span className="font-semibold text-red-600">
+                  <span className="shrink-0 font-semibold text-red-600">
                     {money(
                       Math.max(
                         0,
@@ -877,14 +886,14 @@ export default function Billing() {
                   </span>
                 </div>
 
-                <div className="mt-3 flex justify-between text-sm">
+                <div className="mt-3 flex justify-between gap-3 text-sm">
                   <span className="text-gray-500">Payment Method</span>
-                  <span className="font-medium text-gray-800">
+                  <span className="break-words text-right font-medium text-gray-800">
                     {selectedInvoice.method}
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between">
+                <div className="mt-3 flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-500">Payment Status</span>
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(getStatus(selectedInvoice))}`}
@@ -894,7 +903,7 @@ export default function Billing() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   onClick={() => openEditModal(selectedInvoice)}
                   className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
@@ -929,36 +938,36 @@ export default function Billing() {
 
       {/* Payment Update Modal */}
       {paymentInvoice && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-3">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-100 p-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#173D2D]">
+        <div className={`${modalOverlay} z-[60]`}>
+          <div className={`${modalPanel} max-w-md`}>
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-5">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-[#173D2D] sm:text-lg">
                   Update Payment
                 </h2>
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 break-words text-xs text-gray-400">
                   {paymentInvoice.id} · {paymentInvoice.pet}
                 </p>
               </div>
 
               <button
                 onClick={() => setPaymentInvoice(null)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handlePaymentUpdate} className="space-y-4 p-5">
-              <div className="rounded-xl bg-[#F3F6F1] p-4">
-                <div className="flex justify-between text-sm text-gray-600">
+            <form onSubmit={handlePaymentUpdate} className="space-y-4 p-4 sm:p-5">
+              <div className="rounded-xl bg-[#F3F6F1] p-3 sm:p-4">
+                <div className="flex justify-between gap-3 text-sm text-gray-600">
                   <span>Invoice Total</span>
                   <span className="font-semibold text-gray-800">
                     {money(getTotal(paymentInvoice))}
                   </span>
                 </div>
 
-                <div className="mt-2 flex justify-between text-sm text-gray-600">
+                <div className="mt-2 flex justify-between gap-3 text-sm text-gray-600">
                   <span>Remaining Due</span>
                   <span className="font-semibold text-red-600">
                     {money(
@@ -1009,18 +1018,18 @@ export default function Billing() {
                 </select>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
+              <div className="flex flex-col-reverse justify-end gap-2 border-t border-gray-100 pt-4 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => setPaymentInvoice(null)}
-                  className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24563E]"
+                  className="w-full rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24563E] sm:w-auto"
                 >
                   Save Payment
                 </button>
@@ -1032,8 +1041,8 @@ export default function Billing() {
 
       {/* Delete Confirmation */}
       {deleteId && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-3">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+        <div className={`${modalOverlay} z-[70]`}>
+          <div className="my-auto w-full max-w-sm rounded-xl bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5">
             <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <Trash2 size={20} />
             </div>
@@ -1042,23 +1051,23 @@ export default function Billing() {
               Delete Invoice?
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 break-words text-sm text-gray-500">
               Are you sure you want to delete invoice{" "}
               <span className="font-semibold text-gray-800">{deleteId}</span>?
               This action cannot be undone.
             </p>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse justify-end gap-2 sm:flex-row">
               <button
                 onClick={() => setDeleteId(null)}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto"
               >
                 Cancel
               </button>
 
               <button
                 onClick={handleDelete}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                className="w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 sm:w-auto"
               >
                 Delete Invoice
               </button>

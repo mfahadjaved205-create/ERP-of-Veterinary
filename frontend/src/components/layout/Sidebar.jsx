@@ -1,4 +1,5 @@
 
+import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 
 import {
@@ -57,13 +58,31 @@ const menuGroups = [
 ];
 
 function Sidebar({ mobileMenuOpen, onClose }) {
+  // Close sidebar with Escape key
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose?.();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen, onClose]);
+
   return (
     <aside
       className={`vet-sidebar ${
         mobileMenuOpen ? "mobile-sidebar-open" : ""
       }`}
       aria-label="Clinic navigation"
-      aria-hidden={!mobileMenuOpen && window.innerWidth <= 760}
+      aria-hidden={!mobileMenuOpen ? undefined : false}
+      id="vet-sidebar"
     >
       {/* Mobile Header */}
       <div className="vet-mobile-header">
@@ -88,7 +107,7 @@ function Sidebar({ mobileMenuOpen, onClose }) {
         </button>
       </div>
 
-      {/* Brand */}
+      {/* Desktop Brand */}
       <div className="vet-sidebar-brand">
         <div className="vet-brand-mark">
           <PawPrint size={25} />
@@ -101,7 +120,7 @@ function Sidebar({ mobileMenuOpen, onClose }) {
       </div>
 
       {/* Navigation */}
-      <nav className="vet-navigation">
+      <nav className="vet-navigation" aria-label="Main navigation">
         {menuGroups.map((group) => (
           <div className="vet-nav-group" key={group.title}>
             <p className="vet-nav-heading">{group.title}</p>
@@ -121,7 +140,8 @@ function Sidebar({ mobileMenuOpen, onClose }) {
                       `vet-nav-item${isActive ? " is-active" : ""}`
                     }
                   >
-                    <Icon size={19} />
+                    <Icon size={19} aria-hidden="true" />
+
                     <span className="vet-nav-label">
                       {item.name}
                     </span>
@@ -136,6 +156,7 @@ function Sidebar({ mobileMenuOpen, onClose }) {
       {/* Footer */}
       <div className="vet-sidebar-footer">
         <p>VetCare Pro</p>
+
         <p className="vet-sidebar-caption">
           Veterinary Clinic Software
         </p>

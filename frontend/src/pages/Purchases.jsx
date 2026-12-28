@@ -13,7 +13,6 @@ import {
   Truck,
   Pencil,
   Trash2,
-  CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
 
@@ -113,6 +112,12 @@ function Purchases() {
   const [selectedPurchase, setSelectedPurchase] = useState(null);
   const [deletePurchase, setDeletePurchase] = useState(null);
 
+  const getPaidAmount = (purchase) => {
+    return purchase.payment === "Paid"
+      ? purchase.total
+      : Number(purchase.paidAmount || 0);
+  };
+
   const filteredPurchases = useMemo(() => {
     return purchases.filter((purchase) => {
       const searchMatch = [
@@ -143,12 +148,6 @@ function Purchases() {
   );
 
   const unpaidAmount = totalPurchases - paidAmount;
-
-  function getPaidAmount(purchase) {
-    return purchase.payment === "Paid"
-      ? purchase.total
-      : Number(purchase.paidAmount || 0);
-  }
 
   const formatCurrency = (amount) => {
     return `Rs. ${Number(amount || 0).toLocaleString("en-PK")}`;
@@ -377,28 +376,31 @@ function Purchases() {
   const totalPreview =
     Number(form.quantity || 0) * Number(form.unitPrice || 0);
 
+  const inputClass =
+    "w-full min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060] focus:ring-2 focus:ring-[#3D8060]/10 transition";
+
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 pb-6 sm:space-y-6 sm:pb-8">
 
       {/* Page Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p className="text-sm text-gray-400 mb-1">
+      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="mb-1 text-sm text-gray-400">
             Operations / Purchases
           </p>
 
-          <h1 className="text-2xl font-bold text-[#142D23]">
+          <h1 className="text-xl font-bold text-[#142D23] sm:text-2xl">
             Purchase Management
           </h1>
 
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="mt-1 text-sm text-gray-500">
             Manage suppliers, stock purchases and payments.
           </p>
         </div>
 
         <button
           onClick={openAddModal}
-          className="flex items-center justify-center gap-2 bg-[#244B35] hover:bg-[#173D2D] text-white px-5 py-3 rounded-xl text-sm font-semibold transition shadow-sm"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#173D2D] sm:w-auto"
         >
           <Plus size={18} />
           Add New Purchase
@@ -406,72 +408,72 @@ function Purchases() {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
 
         <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
           <div className="flex items-center justify-between">
-            <div className="p-2 rounded-lg bg-[#E8F0E9] text-[#244B35]">
+            <div className="rounded-lg bg-[#E8F0E9] p-2 text-[#244B35]">
               <ShoppingCart size={19} />
             </div>
             <span className="text-xs text-gray-400">All Records</span>
           </div>
 
-          <h2 className="text-2xl font-bold text-[#142D23] mt-2">
+          <h2 className="mt-2 text-2xl font-bold text-[#142D23]">
             {purchases.length}
           </h2>
 
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="mt-1 text-xs text-gray-500">
             Total Purchases
           </p>
         </div>
 
         <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
           <div className="flex items-center justify-between">
-            <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
+            <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
               <Package size={19} />
             </div>
             <span className="text-xs text-gray-400">Purchase Value</span>
           </div>
 
-          <h2 className="text-xl font-bold text-[#142D23] mt-2">
+          <h2 className="mt-2 break-words text-xl font-bold text-[#142D23]">
             {formatCurrency(totalPurchases)}
           </h2>
 
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="mt-1 text-xs text-gray-500">
             Total Amount
           </p>
         </div>
 
         <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
           <div className="flex items-center justify-between">
-            <div className="p-2 rounded-lg bg-green-50 text-green-600">
+            <div className="rounded-lg bg-green-50 p-2 text-green-600">
               <Wallet size={19} />
             </div>
             <span className="text-xs text-gray-400">Payments</span>
           </div>
 
-          <h2 className="text-xl font-bold text-[#142D23] mt-2">
+          <h2 className="mt-2 break-words text-xl font-bold text-[#142D23]">
             {formatCurrency(paidAmount)}
           </h2>
 
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="mt-1 text-xs text-gray-500">
             Paid Amount
           </p>
         </div>
 
         <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
           <div className="flex items-center justify-between">
-            <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
+            <div className="rounded-lg bg-amber-50 p-2 text-amber-600">
               <Clock3 size={19} />
             </div>
             <span className="text-xs text-gray-400">Remaining</span>
           </div>
 
-          <h2 className="text-xl font-bold text-[#142D23] mt-2">
+          <h2 className="mt-2 break-words text-xl font-bold text-[#142D23]">
             {formatCurrency(unpaidAmount)}
           </h2>
 
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="mt-1 text-xs text-gray-500">
             Due Amount
           </p>
         </div>
@@ -479,38 +481,38 @@ function Purchases() {
       </div>
 
       {/* Purchase Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
 
-        <div className="p-5 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
+        <div className="flex flex-col gap-4 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-[#142D23]">
               Purchase Records
             </h2>
 
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="mt-1 text-xs text-gray-400">
               View and manage all clinic purchases.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
 
-            <div className="flex items-center gap-2 bg-[#F3F6F1] rounded-xl px-3 py-2.5 sm:w-64">
-              <Search size={17} className="text-gray-400" />
+            <div className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-[#F3F6F1] px-3 py-2.5 sm:w-64">
+              <Search size={17} className="shrink-0 text-gray-400" />
 
               <input
                 type="text"
                 placeholder="Search purchases..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="bg-transparent outline-none text-sm w-full text-gray-700 placeholder:text-gray-400"
+                className="w-full min-w-0 bg-transparent text-sm text-gray-700 outline-none placeholder:text-gray-400"
               />
             </div>
 
-            <div className="relative">
+            <div className="relative w-full min-w-0 sm:w-40">
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="appearance-none w-full sm:w-40 bg-[#F3F6F1] rounded-xl px-4 py-2.5 pr-9 text-sm text-gray-600 outline-none cursor-pointer"
+                className="w-full appearance-none rounded-xl bg-[#F3F6F1] px-4 py-2.5 pr-9 text-sm text-gray-600 outline-none cursor-pointer"
               >
                 <option value="All">All Payments</option>
                 <option value="Paid">Paid</option>
@@ -520,18 +522,18 @@ function Purchases() {
 
               <ChevronDown
                 size={15}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
               />
             </div>
 
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="w-full min-w-0 overflow-x-auto">
           <table className="w-full min-w-[1050px] text-left whitespace-nowrap">
 
             <thead className="bg-[#F8FAF7]">
-              <tr className="text-xs text-gray-500 uppercase tracking-wide">
+              <tr className="text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-5 py-4 font-semibold">Purchase ID</th>
                 <th className="px-5 py-4 font-semibold">Supplier</th>
                 <th className="px-5 py-4 font-semibold">Item</th>
@@ -547,7 +549,7 @@ function Purchases() {
               {filteredPurchases.map((purchase) => (
                 <tr
                   key={purchase.id}
-                  className="hover:bg-[#FAFCF9] transition"
+                  className="transition hover:bg-[#FAFCF9]"
                 >
                   <td className="px-5 py-4 text-sm font-semibold text-[#244B35]">
                     {purchase.purchaseId}
@@ -555,7 +557,7 @@ function Purchases() {
 
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-[#E8F0E9] text-[#244B35] flex items-center justify-center">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8F0E9] text-[#244B35]">
                         <Truck size={17} />
                       </div>
 
@@ -596,7 +598,7 @@ function Purchases() {
                           e.target.value
                         )
                       }
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold outline-none cursor-pointer ${paymentStyle(purchase.payment)}`}
+                      className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold outline-none ${paymentStyle(purchase.payment)}`}
                     >
                       <option value="Paid">Paid</option>
                       <option value="Partial">Partial</option>
@@ -610,7 +612,7 @@ function Purchases() {
                       <button
                         onClick={() => setSelectedPurchase(purchase)}
                         title="View details"
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-[#244B35] bg-[#E8F0E9] hover:bg-[#DDEBDD] transition"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E8F0E9] text-[#244B35] transition hover:bg-[#DDEBDD]"
                       >
                         <Eye size={16} />
                       </button>
@@ -618,7 +620,7 @@ function Purchases() {
                       <button
                         onClick={() => openEditModal(purchase)}
                         title="Edit purchase"
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 transition"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition hover:bg-blue-100"
                       >
                         <Pencil size={16} />
                       </button>
@@ -626,7 +628,7 @@ function Purchases() {
                       <button
                         onClick={() => setDeletePurchase(purchase)}
                         title="Delete purchase"
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-red-600 bg-red-50 hover:bg-red-100 transition"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600 transition hover:bg-red-100"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -640,7 +642,7 @@ function Purchases() {
                 <tr>
                   <td
                     colSpan="8"
-                    className="text-center py-12 text-sm text-gray-400"
+                    className="py-12 text-center text-sm text-gray-400"
                   >
                     No purchase records found.
                   </td>
@@ -651,7 +653,7 @@ function Purchases() {
           </table>
         </div>
 
-        <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-between">
+        <div className="flex flex-col gap-1 border-t border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <p className="text-xs text-gray-400">
             Showing {filteredPurchases.length} of {purchases.length} purchases
           </p>
@@ -665,34 +667,34 @@ function Purchases() {
 
       {/* Add / Edit Purchase Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-2xl rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#102F23]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl sm:max-h-[90vh]">
 
-            <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-              <div>
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
                 <h2 className="text-lg font-bold text-[#142D23]">
                   {editingId ? "Edit Purchase" : "Add New Purchase"}
                 </h2>
 
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="mt-1 text-xs text-gray-400">
                   Enter supplier and purchase information.
                 </p>
               </div>
 
               <button
                 onClick={closeModal}
-                className="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-6">
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Supplier Name
                   </label>
 
@@ -702,12 +704,12 @@ function Purchases() {
                     value={form.supplier}
                     onChange={handleChange}
                     placeholder="Enter supplier name"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Item Name
                   </label>
 
@@ -717,12 +719,12 @@ function Purchases() {
                     value={form.item}
                     onChange={handleChange}
                     placeholder="Enter item or medicine name"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Category
                   </label>
 
@@ -730,7 +732,7 @@ function Purchases() {
                     name="category"
                     value={form.category}
                     onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   >
                     <option>Medicine</option>
                     <option>Equipment</option>
@@ -740,8 +742,8 @@ function Purchases() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Quantity Unit
                   </label>
 
@@ -749,7 +751,7 @@ function Purchases() {
                     name="unit"
                     value={form.unit}
                     onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   >
                     <option>Boxes</option>
                     <option>Bottles</option>
@@ -761,8 +763,8 @@ function Purchases() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Quantity
                   </label>
 
@@ -775,12 +777,12 @@ function Purchases() {
                     value={form.quantity}
                     onChange={handleChange}
                     placeholder="Enter quantity"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Unit Price (Rs.)
                   </label>
 
@@ -793,12 +795,12 @@ function Purchases() {
                     value={form.unitPrice}
                     onChange={handleChange}
                     placeholder="Enter unit price"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Purchase Date
                   </label>
 
@@ -808,12 +810,12 @@ function Purchases() {
                     name="date"
                     value={form.date}
                     onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-gray-600">
                     Paid Amount (Rs.)
                   </label>
 
@@ -825,31 +827,31 @@ function Purchases() {
                     value={form.paidAmount}
                     onChange={handleChange}
                     placeholder="Enter amount paid"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                    className={inputClass}
                   />
                 </div>
 
               </div>
 
               {/* Total Preview */}
-              <div className="bg-[#F3F6F1] border border-[#E3EBE1] rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
+              <div className="space-y-3 rounded-xl border border-[#E3EBE1] bg-[#F3F6F1] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="text-xs text-gray-500">
                       Total Purchase Amount
                     </p>
 
-                    <p className="text-xl font-bold text-[#244B35] mt-1">
+                    <p className="mt-1 break-words text-xl font-bold text-[#244B35]">
                       {formatCurrency(totalPreview)}
                     </p>
                   </div>
 
-                  <div className="w-10 h-10 rounded-xl bg-[#DDEBDD] text-[#244B35] flex items-center justify-center">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DDEBDD] text-[#244B35]">
                     <ShoppingCart size={20} />
                   </div>
                 </div>
 
-                <div className="flex justify-between text-sm border-t border-[#DDEBDD] pt-3">
+                <div className="flex flex-wrap justify-between gap-2 border-t border-[#DDEBDD] pt-3 text-sm">
                   <span className="text-gray-500">Remaining Amount</span>
                   <span className="font-semibold text-amber-700">
                     {formatCurrency(
@@ -859,18 +861,18 @@ function Purchases() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+              <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  className="w-full rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#244B35] hover:bg-[#173D2D] text-white text-sm font-semibold transition"
+                  className="w-full rounded-xl bg-[#244B35] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#173D2D] sm:w-auto"
                 >
                   {editingId ? "Update Purchase" : "Save Purchase"}
                 </button>
@@ -883,37 +885,37 @@ function Purchases() {
 
       {/* Purchase Details Modal */}
       {selectedPurchase && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#102F23]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl sm:max-h-[90vh]">
 
-            <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-              <div>
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
                 <h2 className="text-lg font-bold text-[#142D23]">
                   Purchase Details
                 </h2>
 
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="mt-1 text-xs text-gray-400">
                   {selectedPurchase.purchaseId}
                 </p>
               </div>
 
               <button
                 onClick={() => setSelectedPurchase(null)}
-                className="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="space-y-5 p-4 sm:p-6">
 
-              <div className="flex items-center gap-3 bg-[#F3F6F1] p-4 rounded-xl">
-                <div className="w-11 h-11 rounded-full bg-[#DDEBDD] flex items-center justify-center text-[#244B35]">
+              <div className="flex min-w-0 items-center gap-3 rounded-xl bg-[#F3F6F1] p-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#DDEBDD] text-[#244B35]">
                   <Truck size={20} />
                 </div>
 
-                <div>
-                  <p className="font-semibold text-[#142D23]">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-[#142D23]">
                     {selectedPurchase.supplier}
                   </p>
 
@@ -923,54 +925,54 @@ function Purchases() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-400">Item Name</p>
-                  <p className="text-sm font-semibold text-gray-700 mt-1">
+                  <p className="mt-1 break-words text-sm font-semibold text-gray-700">
                     {selectedPurchase.item}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-400">Category</p>
-                  <p className="text-sm font-semibold text-gray-700 mt-1">
+                  <p className="mt-1 text-sm font-semibold text-gray-700">
                     {selectedPurchase.category}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-400">Quantity</p>
-                  <p className="text-sm font-semibold text-gray-700 mt-1">
+                  <p className="mt-1 text-sm font-semibold text-gray-700">
                     {selectedPurchase.quantity} {selectedPurchase.unit}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-400">Unit Price</p>
-                  <p className="text-sm font-semibold text-gray-700 mt-1">
+                  <p className="mt-1 break-words text-sm font-semibold text-gray-700">
                     {formatCurrency(selectedPurchase.unitPrice)}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-400">Purchase Date</p>
-                  <p className="text-sm font-semibold text-gray-700 mt-1">
+                  <p className="mt-1 text-sm font-semibold text-gray-700">
                     {formatDate(selectedPurchase.date)}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-400">Payment Status</p>
-                  <span className={`inline-flex mt-1 px-3 py-1 rounded-full text-xs font-semibold ${paymentStyle(selectedPurchase.payment)}`}>
+                  <span className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${paymentStyle(selectedPurchase.payment)}`}>
                     {selectedPurchase.payment}
                   </span>
                 </div>
 
               </div>
 
-              <div className="border-t border-gray-100 pt-4 space-y-3">
-                <div className="flex justify-between">
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-sm text-gray-500">
                     Total Amount
                   </span>
@@ -980,7 +982,7 @@ function Purchases() {
                   </span>
                 </div>
 
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-sm text-gray-500">
                     Paid Amount
                   </span>
@@ -990,7 +992,7 @@ function Purchases() {
                   </span>
                 </div>
 
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-sm text-gray-500">
                     Remaining Amount
                   </span>
@@ -1005,7 +1007,7 @@ function Purchases() {
               </div>
 
               <div className="border-t border-gray-100 pt-4">
-                <label className="block text-sm font-medium text-gray-600 mb-2">
+                <label className="mb-2 block text-sm font-medium text-gray-600">
                   Update Payment Status
                 </label>
 
@@ -1017,14 +1019,14 @@ function Purchases() {
                       e.target.value
                     )
                   }
-                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#3D8060]"
+                  className={inputClass}
                 >
                   <option value="Unpaid">Unpaid</option>
                   <option value="Partial">Partial</option>
                   <option value="Paid">Paid</option>
                 </select>
 
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="mt-2 text-xs leading-5 text-gray-400">
                   Partial status automatically sets half of the total
                   amount if no partial payment has been entered.
                 </p>
@@ -1032,10 +1034,10 @@ function Purchases() {
 
             </div>
 
-            <div className="px-6 pb-6 flex gap-3">
+            <div className="flex flex-col gap-3 px-4 pb-4 sm:flex-row sm:px-6 sm:pb-6">
               <button
                 onClick={() => openEditModal(selectedPurchase)}
-                className="flex-1 flex items-center justify-center gap-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl py-3 text-sm font-semibold transition"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 sm:flex-1"
               >
                 <Pencil size={16} />
                 Edit Purchase
@@ -1043,7 +1045,7 @@ function Purchases() {
 
               <button
                 onClick={() => setSelectedPurchase(null)}
-                className="flex-1 bg-[#244B35] hover:bg-[#173D2D] text-white rounded-xl py-3 text-sm font-semibold transition"
+                className="w-full rounded-xl bg-[#244B35] py-3 text-sm font-semibold text-white transition hover:bg-[#173D2D] sm:flex-1"
               >
                 Close Details
               </button>
@@ -1055,10 +1057,10 @@ function Purchases() {
 
       {/* Delete Confirmation Modal */}
       {deletePurchase && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl p-6">
+        <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#102F23]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="my-auto w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
 
-            <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center mb-4">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <AlertTriangle size={23} />
             </div>
 
@@ -1066,7 +1068,7 @@ function Purchases() {
               Delete Purchase?
             </h2>
 
-            <p className="text-sm text-gray-500 mt-2 leading-6">
+            <p className="mt-2 break-words text-sm leading-6 text-gray-500">
               Are you sure you want to delete{" "}
               <span className="font-semibold text-gray-700">
                 {deletePurchase.purchaseId}
@@ -1078,17 +1080,17 @@ function Purchases() {
               ? This action cannot be undone.
             </p>
 
-            <div className="flex justify-end gap-3 mt-6">
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 onClick={() => setDeletePurchase(null)}
-                className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                className="w-full rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto"
               >
                 Cancel
               </button>
 
               <button
                 onClick={handleDelete}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 sm:w-auto"
               >
                 <Trash2 size={16} />
                 Delete Purchase

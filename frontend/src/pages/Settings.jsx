@@ -17,7 +17,6 @@ import {
   Pencil,
   X,
   Stethoscope,
-  CalendarDays,
   ShieldCheck,
   Settings as SettingsIcon,
   FileText,
@@ -50,16 +49,18 @@ const sections = [
 ];
 
 const inputClass =
-  "mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-50";
+  "mt-1.5 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-50";
 
-const labelClass = "text-sm font-medium text-gray-700";
+const labelClass = "block min-w-0 text-sm font-medium text-gray-700";
 
 function SectionCard({ title, description, children }) {
   return (
-    <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+    <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-5 border-b border-gray-100 pb-4">
         <h3 className="text-base font-bold text-gray-800">{title}</h3>
-        <p className="mt-1 text-xs text-gray-500">{description}</p>
+        <p className="mt-1 text-xs leading-5 text-gray-500">
+          {description}
+        </p>
       </div>
       {children}
     </div>
@@ -71,10 +72,11 @@ function Toggle({ checked, onChange }) {
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 rounded-full transition ${
+      className={`relative h-6 w-11 shrink-0 rounded-full transition ${
         checked ? "bg-[#173D2D]" : "bg-gray-300"
       }`}
       aria-label="Toggle setting"
+      aria-pressed={checked}
     >
       <span
         className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
@@ -167,12 +169,14 @@ export default function Settings() {
   };
 
   const openAddDoctor = () => {
+    setMessage("");
     setDoctorForm(emptyDoctor);
     setEditingDoctor(null);
     setShowDoctorForm(true);
   };
 
   const openEditDoctor = (doctor) => {
+    setMessage("");
     setDoctorForm({
       name: doctor.name,
       specialization: doctor.specialization,
@@ -240,7 +244,12 @@ export default function Settings() {
       return;
     }
 
-    if (Number(finance.tax) < 0 || Number(finance.tax) > 100) {
+    if (
+      finance.tax.trim() === "" ||
+      !Number.isFinite(Number(finance.tax)) ||
+      Number(finance.tax) < 0 ||
+      Number(finance.tax) > 100
+    ) {
       setMessage("Tax percentage must be between 0 and 100.");
       return;
     }
@@ -264,6 +273,7 @@ export default function Settings() {
     setSaved(true);
     setHasChanges(false);
     setMessage("Settings saved successfully.");
+
     setTimeout(() => {
       setSaved(false);
       setMessage("");
@@ -274,28 +284,35 @@ export default function Settings() {
     (item) => item.id === activeSection
   );
 
+  const closeDoctorForm = () => {
+    setShowDoctorForm(false);
+    setEditingDoctor(null);
+    setDoctorForm(emptyDoctor);
+    setMessage("");
+  };
+
   return (
-    <div className="space-y-5 pb-8">
+    <div className="min-w-0 space-y-5 pb-6 sm:space-y-6 sm:pb-8">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
+      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-emerald-700">
             <SettingsIcon size={15} />
             CLINIC CONFIGURATION
           </div>
 
-          <h1 className="text-2xl font-bold text-[#173D2D]">
+          <h1 className="text-2xl font-bold text-[#173D2D] sm:text-2xl">
             Settings
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 max-w-xl text-sm leading-5 text-gray-500">
             Manage clinic information, staff and application preferences.
           </p>
         </div>
 
         <button
           onClick={handleSave}
-          className="flex items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244B35]"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244B35] sm:w-auto"
         >
           {saved ? <CheckCircle2 size={17} /> : <Save size={17} />}
           {saved ? "Saved Successfully" : "Save Changes"}
@@ -303,12 +320,13 @@ export default function Settings() {
       </div>
 
       {/* Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
+      <div className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="shrink-0 rounded-lg bg-emerald-50 p-2 text-emerald-700">
             <ShieldCheck size={19} />
           </div>
-          <div>
+
+          <div className="min-w-0">
             <p className="text-sm font-semibold text-gray-800">
               Clinic Settings
             </p>
@@ -319,7 +337,7 @@ export default function Settings() {
         </div>
 
         <span
-          className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+          className={`w-fit max-w-full rounded-full px-3 py-1.5 text-xs font-semibold ${
             hasChanges
               ? "bg-amber-50 text-amber-700"
               : "bg-emerald-50 text-emerald-700"
@@ -330,14 +348,14 @@ export default function Settings() {
       </div>
 
       {/* Main Layout */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[230px_1fr]">
-        {/* Sidebar */}
-        <aside className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-          <p className="px-3 pb-3 pt-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-5">
+        {/* Sidebar / Mobile Navigation */}
+        <aside className="min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm lg:sticky lg:top-5">
+          <p className="hidden px-3 pb-3 pt-2 text-xs font-semibold uppercase tracking-wider text-gray-400 lg:block">
             Preferences
           </p>
 
-          <div className="space-y-1">
+          <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
             {sections.map((section) => {
               const Icon = section.icon;
               const selected = activeSection === section.id;
@@ -349,20 +367,20 @@ export default function Settings() {
                     setActiveSection(section.id);
                     setMessage("");
                   }}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium transition ${
+                  className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-xs font-medium transition sm:text-sm lg:w-full lg:gap-3 lg:py-3 ${
                     selected
                       ? "bg-[#EAF2EC] text-[#173D2D]"
                       : "text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  <Icon size={18} />
+                  <Icon size={17} className="shrink-0" />
                   {section.label}
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-5 rounded-lg bg-[#F3F6F1] p-3">
+          <div className="mt-4 hidden rounded-lg bg-[#F3F6F1] p-3 lg:block">
             <p className="text-xs font-semibold text-[#173D2D]">
               VetCare Pro
             </p>
@@ -373,22 +391,22 @@ export default function Settings() {
         </aside>
 
         {/* Content */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {/* Message */}
           {message && (
             <div
-              className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-sm ${
+              className={`flex min-w-0 items-start gap-2 rounded-lg border px-3 py-3 text-sm leading-5 sm:px-4 ${
                 message.includes("successfully")
                   ? "border-emerald-100 bg-emerald-50 text-emerald-700"
                   : "border-red-100 bg-red-50 text-red-600"
               }`}
             >
               {message.includes("successfully") ? (
-                <CheckCircle2 size={17} />
+                <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
               ) : (
-                <AlertCircle size={17} />
+                <AlertCircle size={17} className="mt-0.5 shrink-0" />
               )}
-              {message}
+              <span className="min-w-0 break-words">{message}</span>
             </div>
           )}
 
@@ -398,13 +416,13 @@ export default function Settings() {
               title="Clinic Profile"
               description="Update your veterinary clinic's basic information."
             >
-              <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl bg-[#F3F6F1] p-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#173D2D] text-white">
-                  <Building2 size={27} />
+              <div className="mb-6 flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-[#F3F6F1] p-3 sm:gap-4 sm:p-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#173D2D] text-white sm:h-14 sm:w-14">
+                  <Building2 size={25} />
                 </div>
 
-                <div className="min-w-0">
-                  <h4 className="break-words font-semibold text-gray-800">
+                <div className="min-w-0 flex-1">
+                  <h4 className="break-words text-sm font-semibold text-gray-800 sm:text-base">
                     {clinic.name || "Your Clinic"}
                   </h4>
                   <p className="mt-1 text-xs text-gray-500">
@@ -412,12 +430,12 @@ export default function Settings() {
                   </p>
                 </div>
 
-                <span className="ml-auto rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700">
+                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-emerald-700 sm:text-xs">
                   Active Profile
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className={labelClass}>
                   Clinic Name
                   <input
@@ -512,7 +530,7 @@ export default function Settings() {
               title="Doctors Management"
               description="Manage doctors and their clinic contact information."
             >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-sm font-semibold text-gray-700">
                     Registered Doctors
@@ -524,7 +542,7 @@ export default function Settings() {
 
                 <button
                   onClick={openAddDoctor}
-                  className="flex items-center gap-2 rounded-lg bg-[#173D2D] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#244B35]"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#244B35] sm:w-auto"
                 >
                   <Plus size={15} />
                   Add Doctor
@@ -535,32 +553,33 @@ export default function Settings() {
                 {doctors.map((doctor) => (
                   <div
                     key={doctor.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 p-4 transition hover:border-emerald-100 hover:bg-gray-50/50"
+                    className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-gray-100 p-3 transition hover:border-emerald-100 hover:bg-gray-50/50 sm:flex-row sm:items-center sm:p-4"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EAF2EC] text-[#173D2D]">
                         <Stethoscope size={19} />
                       </div>
 
-                      <div className="min-w-0">
-                        <h4 className="text-sm font-semibold text-gray-800">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="break-words text-sm font-semibold text-gray-800">
                           {doctor.name}
                         </h4>
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 break-words text-xs text-gray-500">
                           {doctor.specialization}
                         </p>
-                        <p className="mt-1 break-all text-xs text-gray-400">
+                        <p className="mt-1 break-all text-xs leading-5 text-gray-400">
                           {doctor.phone || "No phone"} ·{" "}
                           {doctor.email || "No email"}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center justify-end gap-1 border-t border-gray-100 pt-2 sm:border-0 sm:pt-0">
                       <button
                         onClick={() => openEditDoctor(doctor)}
                         className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
                         title="Edit doctor"
+                        aria-label={`Edit ${doctor.name}`}
                       >
                         <Pencil size={16} />
                       </button>
@@ -569,6 +588,7 @@ export default function Settings() {
                         onClick={() => setDeleteDoctor(doctor.id)}
                         className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
                         title="Delete doctor"
+                        aria-label={`Delete ${doctor.name}`}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -600,22 +620,24 @@ export default function Settings() {
               title="Working Hours"
               description="Set your clinic's opening and closing hours."
             >
-              <div className="mb-4 flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-xs text-blue-700">
-                <Clock3 size={16} />
-                Configure daily working hours for your clinic.
+              <div className="mb-4 flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-700">
+                <Clock3 size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  Configure daily working hours for your clinic.
+                </span>
               </div>
 
               <div className="space-y-3">
                 {hours.map((item, index) => (
                   <div
                     key={item.day}
-                    className="grid grid-cols-1 items-center gap-3 rounded-lg border border-gray-100 p-3 sm:grid-cols-[100px_1fr_1fr_100px]"
+                    className="grid min-w-0 grid-cols-2 items-center gap-3 rounded-lg border border-gray-100 p-3 sm:grid-cols-[90px_minmax(0,1fr)_minmax(0,1fr)_100px] sm:gap-3"
                   >
-                    <p className="text-sm font-semibold text-gray-700">
+                    <p className="col-span-2 text-sm font-semibold text-gray-700 sm:col-span-1">
                       {item.day}
                     </p>
 
-                    <div>
+                    <div className="min-w-0">
                       <label className="text-[11px] text-gray-400">
                         Opening
                       </label>
@@ -630,7 +652,7 @@ export default function Settings() {
                       />
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <label className="text-[11px] text-gray-400">
                         Closing
                       </label>
@@ -645,7 +667,7 @@ export default function Settings() {
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
+                    <label className="col-span-2 flex min-h-8 items-center gap-2 text-xs font-medium text-gray-600 sm:col-span-1">
                       <input
                         type="checkbox"
                         checked={item.off}
@@ -668,7 +690,7 @@ export default function Settings() {
               title="Financial Settings"
               description="Configure your clinic's currency, tax and invoice details."
             >
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className={labelClass}>
                   Currency
                   <select
@@ -716,27 +738,27 @@ export default function Settings() {
                   />
                 </label>
 
-                <div>
+                <div className="min-w-0">
                   <p className={labelClass}>Invoice Number Preview</p>
-                  <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-dashed border-emerald-200 bg-emerald-50 px-3 py-3">
+                  <div className="mt-1.5 flex min-w-0 items-center gap-2 rounded-lg border border-dashed border-emerald-200 bg-emerald-50 px-3 py-3">
                     <FileText
                       size={18}
-                      className="text-emerald-700"
+                      className="shrink-0 text-emerald-700"
                     />
-                    <span className="text-sm font-bold text-[#173D2D]">
+                    <span className="break-all text-sm font-bold text-[#173D2D]">
                       {finance.invoicePrefix || "VCP"}-2026-001
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4">
+              <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-3 sm:p-4">
                 <div className="flex items-start gap-2">
                   <Wallet
                     size={17}
                     className="mt-0.5 shrink-0 text-blue-700"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-blue-800">
                       Invoice Configuration
                     </p>
@@ -776,7 +798,7 @@ export default function Settings() {
               </div>
 
               <div className="mb-3 flex items-center gap-2">
-                <Bell size={17} className="text-emerald-700" />
+                <Bell size={17} className="shrink-0 text-emerald-700" />
                 <h4 className="text-sm font-bold text-gray-800">
                   Notification Preferences
                 </h4>
@@ -805,13 +827,13 @@ export default function Settings() {
                 ].map((item) => (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-4 py-4"
+                    className="flex min-w-0 items-center justify-between gap-3 py-4"
                   >
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h4 className="text-sm font-semibold text-gray-800">
                         {item.title}
                       </h4>
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs leading-5 text-gray-500">
                         {item.description}
                       </p>
                     </div>
@@ -829,8 +851,8 @@ export default function Settings() {
           )}
 
           {/* Save Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white px-5 py-4 shadow-sm">
-            <div>
+          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-gray-100 bg-white px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:px-5">
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-800">
                 {active?.label}
               </p>
@@ -843,7 +865,7 @@ export default function Settings() {
 
             <button
               onClick={handleSave}
-              className="flex items-center gap-2 rounded-lg bg-[#173D2D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#244B35]"
+              className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#173D2D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#244B35] sm:w-auto"
             >
               <Save size={16} />
               Save Changes
@@ -854,10 +876,10 @@ export default function Settings() {
 
       {/* Doctor Add/Edit Modal */}
       {showDoctorForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 sm:items-center sm:p-5">
+          <div className="my-auto w-full max-w-lg rounded-xl bg-white p-4 shadow-xl sm:rounded-2xl sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h3 className="text-lg font-bold text-gray-800">
                   {editingDoctor ? "Edit Doctor" : "Add New Doctor"}
                 </h3>
@@ -867,8 +889,9 @@ export default function Settings() {
               </div>
 
               <button
-                onClick={() => setShowDoctorForm(false)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                onClick={closeDoctorForm}
+                className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                aria-label="Close doctor form"
               >
                 <X size={19} />
               </button>
@@ -937,17 +960,17 @@ export default function Settings() {
               </label>
             </div>
 
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
-                onClick={() => setShowDoctorForm(false)}
-                className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                onClick={closeDoctorForm}
+                className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto"
               >
                 Cancel
               </button>
 
               <button
                 onClick={handleDoctorSubmit}
-                className="rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#244B35]"
+                className="w-full rounded-lg bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#244B35] sm:w-auto"
               >
                 {editingDoctor ? "Update Doctor" : "Add Doctor"}
               </button>
@@ -958,8 +981,8 @@ export default function Settings() {
 
       {/* Delete Doctor Confirmation */}
       {deleteDoctor !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-5">
+          <div className="my-auto w-full max-w-sm rounded-xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
               <Trash2 size={22} />
             </div>
@@ -968,21 +991,21 @@ export default function Settings() {
               Delete Doctor?
             </h3>
 
-            <p className="mt-2 text-center text-sm text-gray-500">
+            <p className="mt-2 text-center text-sm leading-5 text-gray-500">
               Are you sure you want to remove this doctor from the clinic?
             </p>
 
-            <div className="mt-6 flex gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
               <button
                 onClick={() => setDeleteDoctor(null)}
-                className="flex-1 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600"
+                className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
               >
                 Cancel
               </button>
 
               <button
                 onClick={confirmDeleteDoctor}
-                className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+                className="w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
               >
                 Delete
               </button>
