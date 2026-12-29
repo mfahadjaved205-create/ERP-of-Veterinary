@@ -25,7 +25,7 @@ const menuGroups = [
   {
     title: "OVERVIEW",
     items: [
-      { name: "Dashboard", icon: LayoutDashboard, path: "/" },
+       { name: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
     ],
   },
   {

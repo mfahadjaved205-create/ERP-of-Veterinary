@@ -1,6 +1,5 @@
 
 const bcrypt = require("bcryptjs");
-const mongoose = require("mongoose");
 const User = require("../models/User");
 
 // Validate MongoDB ID
@@ -11,17 +10,45 @@ const isValidId = (id) => {
   );
 };
 
+
+const staffRoles = [
+  "veterinarian",
+  "receptionist",
+  "staff",
+  "lab_technician",
+  "pharmacist",
+  "assistant",
+  "accountant",
+  "security_guard",
+  "cleaner",
+  "office_boy",
+  "driver",
+  "cook",
+  "store_keeper",
+  "other"
+];
+
+const staffStatuses = [
+  "active",
+  "inactive",
+  "suspended",
+  "on_leave"
+];
+
 // Create Staff
 const createStaff = async (req, res) => {
   try {
-    const { name, email, password, phone, role } = req.body;
-
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Name, email and password are required"
-      });
-    }
+    const {
+      name,
+      email,
+      password,
+      phone,
+      role,
+      department,
+      joiningDate,
+      salary,
+      status
+    } = req.body;
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -43,7 +70,12 @@ const createStaff = async (req, res) => {
       email: normalizedEmail,
       password: hashedPassword,
       phone,
-      role: role || "staff"
+      role: role || "staff",
+      department: department || "Administration",
+      joiningDate,
+      salary: salary ?? 0,
+      status: status || "active",
+      clinicId: req.user.clinicId
     });
 
     const staffData = staff.toObject();
@@ -66,10 +98,13 @@ const createStaff = async (req, res) => {
 };
 
 
-// Get All Staff
+// Get All Staff Of Current Clinic
 const getAllStaff = async (req, res) => {
   try {
-    const staff = await User.find()
+    const staff = await User.find({
+      clinicId: req.user.clinicId,
+      role: { $ne: "admin" }
+    })
       .select("-password")
       .sort({ createdAt: -1 });
 
@@ -102,8 +137,11 @@ const getStaffById = async (req, res) => {
       });
     }
 
-    const staff = await User.findById(id)
-      .select("-password");
+    const staff = await User.findOne({
+      _id: id,
+      clinicId: req.user.clinicId,
+      role: { $ne: "admin" }
+    }).select("-password");
 
     if (!staff) {
       return res.status(404).json({
@@ -132,7 +170,16 @@ const getStaffById = async (req, res) => {
 const updateStaff = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, phone, role, status } = req.body;
+
+    const {
+      name,
+      phone,
+      role,
+      department,
+      joiningDate,
+      salary,
+      status
+    } = req.body;
 
     if (!isValidId(id)) {
       return res.status(400).json({
@@ -141,11 +188,49 @@ const updateStaff = async (req, res) => {
       });
     }
 
+    const existingStaff = await User.findOne({
+      _id: id,
+      clinicId: req.user.clinicId,
+      role: { $ne: "admin" }
+    });
+
+    if (!existingStaff) {
+      return res.status(404).json({
+        success: false,
+        message: "Staff member not found"
+      });
+    }
+
+    // Owner cannot modify their own account through Staff Management
+    if (existingStaff._id.toString() === req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot modify your own account here"
+      });
+    }
+
+    if (role !== undefined && !staffRoles.includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid staff role"
+      });
+    }
+
+    if (status !== undefined && !staffStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid staff status"
+      });
+    }
+
     const updateData = {};
 
-    if (name !== undefined) updateData.name = name;
+    if (name !== undefined) updateData.name = name.trim();
     if (phone !== undefined) updateData.phone = phone;
     if (role !== undefined) updateData.role = role;
+    if (department !== undefined) updateData.department = department.trim();
+    if (joiningDate !== undefined) updateData.joiningDate = joiningDate;
+    if (salary !== undefined) updateData.salary = salary;
     if (status !== undefined) updateData.status = status;
 
     if (Object.keys(updateData).length === 0) {
@@ -155,81 +240,12 @@ const updateStaff = async (req, res) => {
       });
     }
 
-    const existingStaff = await User.findById(id);
-
-    if (!existingStaff) {
-      return res.status(404).json({
-        success: false,
-        message: "Staff member not found"
-      });
-    }
-
-    // Prevent self role/status changes
-    if (existingStaff._id.toString() === req.user._id.toString()) {
-      if (role !== undefined || status !== undefined) {
-        return res.status(403).json({
-          success: false,
-          message: "You cannot change your own role or status"
-        });
-      }
-    }
-
-    // Validate role
-    if (
-      role !== undefined &&
-      !["admin", "veterinarian", "receptionist", "staff"].includes(role)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid staff role"
-      });
-    }
-
-    // Validate status
-    if (
-      status !== undefined &&
-      !["active", "inactive", "suspended"].includes(status)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid staff status"
-      });
-    }
-
-    // Validate name
-    if (name !== undefined && !name.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Name cannot be empty"
-      });
-    }
-
-    // Prevent removing the last active admin
-    if (
-      existingStaff.role === "admin" &&
-      existingStaff.status === "active"
-    ) {
-      const willLoseAdminAccess =
-        (role !== undefined && role !== "admin") ||
-        (status !== undefined && status !== "active");
-
-      if (willLoseAdminAccess) {
-        const activeAdminCount = await User.countDocuments({
-          role: "admin",
-          status: "active"
-        });
-
-        if (activeAdminCount <= 1) {
-          return res.status(403).json({
-            success: false,
-            message: "Cannot demote or deactivate the last active admin"
-          });
-        }
-      }
-    }
-
-    const staff = await User.findByIdAndUpdate(
-      id,
+    const updatedStaff = await User.findOneAndUpdate(
+      {
+        _id: id,
+        clinicId: req.user.clinicId,
+        role: { $ne: "admin" }
+      },
       { $set: updateData },
       {
         new: true,
@@ -240,7 +256,7 @@ const updateStaff = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Staff updated successfully",
-      data: staff
+      data: updatedStaff
     });
 
   } catch (error) {
@@ -266,7 +282,11 @@ const deleteStaff = async (req, res) => {
       });
     }
 
-    const staff = await User.findById(id);
+    const staff = await User.findOne({
+      _id: id,
+      clinicId: req.user.clinicId,
+      role: { $ne: "admin" }
+    });
 
     if (!staff) {
       return res.status(404).json({
@@ -275,7 +295,7 @@ const deleteStaff = async (req, res) => {
       });
     }
 
-    // Prevent self deletion
+    // Prevent owner self-deletion
     if (staff._id.toString() === req.user._id.toString()) {
       return res.status(403).json({
         success: false,
@@ -283,22 +303,11 @@ const deleteStaff = async (req, res) => {
       });
     }
 
-    // Prevent deletion of last active admin
-    if (staff.role === "admin" && staff.status === "active") {
-      const activeAdminCount = await User.countDocuments({
-        role: "admin",
-        status: "active"
-      });
-
-      if (activeAdminCount <= 1) {
-        return res.status(403).json({
-          success: false,
-          message: "Cannot delete the last active admin"
-        });
-      }
-    }
-
-    await User.findByIdAndDelete(id);
+    await User.deleteOne({
+      _id: id,
+      clinicId: req.user.clinicId,
+      role: { $ne: "admin" }
+    });
 
     return res.status(200).json({
       success: true,

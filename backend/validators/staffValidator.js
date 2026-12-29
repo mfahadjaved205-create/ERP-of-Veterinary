@@ -1,6 +1,30 @@
 
 const { z } = require("zod");
 
+const staffRoles = [
+  "veterinarian",
+  "receptionist",
+  "staff",
+  "lab_technician",
+  "pharmacist",
+  "assistant",
+  "accountant",
+  "security_guard",
+  "cleaner",
+  "office_boy",
+  "driver",
+  "cook",
+  "store_keeper",
+  "other"
+];
+
+const staffStatuses = [
+  "active",
+  "inactive",
+  "suspended",
+  "on_leave"
+];
+
 // CREATE STAFF VALIDATION
 const createStaffSchema = z.object({
   body: z.object({
@@ -21,12 +45,22 @@ const createStaffSchema = z.object({
       .min(10, "Valid phone number is required")
       .optional(),
 
-    role: z.enum([
-      "veterinarian",
-      "receptionist",
-      "staff"
-    ]).optional()
-  })
+    role: z.enum(staffRoles).optional(),
+
+    department: z.string()
+      .trim()
+      .min(2, "Department is required")
+      .optional(),
+
+    joiningDate: z.coerce.date().optional(),
+
+    salary: z.coerce.number()
+      .min(0, "Salary cannot be negative")
+      .optional(),
+
+    status: z.enum(staffStatuses).optional()
+
+  }).strict()
 });
 
 // UPDATE STAFF VALIDATION
@@ -42,20 +76,22 @@ const updateStaffSchema = z.object({
       .min(10, "Valid phone number is required")
       .optional(),
 
-    role: z.enum([
-      "admin",
-      "veterinarian",
-      "receptionist",
-      "staff"
-    ]).optional(),
+    role: z.enum(staffRoles).optional(),
 
-    status: z.enum([
-      "active",
-      "inactive",
-      "suspended"
-    ]).optional()
+    department: z.string()
+      .trim()
+      .min(2, "Department is required")
+      .optional(),
 
-  }).refine(
+    joiningDate: z.coerce.date().optional(),
+
+    salary: z.coerce.number()
+      .min(0, "Salary cannot be negative")
+      .optional(),
+
+    status: z.enum(staffStatuses).optional()
+
+  }).strict().refine(
     (data) => Object.keys(data).length > 0,
     "At least one field is required"
   )

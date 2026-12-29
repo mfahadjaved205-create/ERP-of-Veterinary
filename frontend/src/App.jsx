@@ -1,6 +1,12 @@
 
 import { useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
 
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
@@ -19,9 +25,14 @@ import StaffManagement from "./pages/StaffManagement.jsx";
 import Reports from "./pages/Reports.jsx";
 import Settings from "./pages/Settings.jsx";
 
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { AuthProvider } from "./context/AuthContext";
+
 import "./AppLayout.css";
 
-function App() {
+function MainLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const closeMobileMenu = () => {
@@ -29,32 +40,50 @@ function App() {
   };
 
   return (
-    <BrowserRouter>
-      <div className="app-shell flex min-h-screen bg-[#F3F6F1]">
+    <div className="app-shell flex min-h-screen bg-[#F3F6F1]">
+      <Sidebar
+        mobileMenuOpen={mobileMenuOpen}
+        onClose={closeMobileMenu}
+      />
 
-        <Sidebar
-          mobileMenuOpen={mobileMenuOpen}
-          onClose={closeMobileMenu}
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          className="mobile-sidebar-overlay"
+          onClick={closeMobileMenu}
+        />
+      )}
+
+      <div className="app-main-column min-w-0 flex-1">
+        <Header
+          onMenuClick={() => setMobileMenuOpen(true)}
         />
 
-        {mobileMenuOpen && (
-          <button
-            type="button"
-            aria-label="Close navigation menu"
-            className="mobile-sidebar-overlay"
-            onClick={closeMobileMenu}
+        <main className="app-main">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          {/* Default page: Owner Registration */}
+          <Route
+            path="/"
+            element={<Navigate to="/register" replace />}
           />
-        )}
 
-        <div className="app-main-column min-w-0 flex-1">
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
 
-          <Header
-            onMenuClick={() => setMobileMenuOpen(true)}
-          />
-
-          <main className="app-main">
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/appointments" element={<Appointments />} />
               <Route path="/owners" element={<PetOwners />} />
@@ -68,11 +97,16 @@ function App() {
               <Route path="/staff" element={<StaffManagement />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/settings" element={<Settings />} />
-            </Routes>
-          </main>
+            </Route>
+          </Route>
 
-        </div>
-      </div>
+          {/* Unknown URLs return to registration */}
+          <Route
+            path="*"
+            element={<Navigate to="/register" replace />}
+          />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

@@ -1,95 +1,12 @@
-const Counter = require("../models/Counter");
+
 const Clinic = require("../models/Clinic");
 
-// Register Clinic
-
-const registerClinic = async (req, res) => {
-  try {
-    const { name, email, phone, address, clinicType } = req.body;
-
-    if (!name || !email || !phone || !address) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide all required fields"
-      });
-    }
-
-    const existingClinic = await Clinic.findOne({
-      email: email.toLowerCase().trim()
-    });
-
-    if (existingClinic) {
-      return res.status(409).json({
-        success: false,
-        message: "Clinic with this email already exists"
-      });
-    }
-
-    // Generate next numeric clinic ID
-    const counter = await Counter.findOneAndUpdate(
-      { name: "clinicId" },
-      { $inc: { sequence: 1 } },
-      {
-        new: true,
-        upsert: true,
-        setDefaultsOnInsert: true
-      }
-    );
-
-    // Register clinic with numeric ID
-    const clinic = await Clinic.create({
-      clinicId: counter.sequence,
-      name,
-      email,
-      phone,
-      address,
-      clinicType
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Clinic registered successfully",
-      data: clinic
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error"
-    });
-  }
-};
-
-
-// Get All Clinics
-const getAllClinics = async (req, res) => {
-  try {
-    const clinics = await Clinic.find().sort({ createdAt: -1 });
-
-    return res.status(200).json({
-      success: true,
-      totalClinics: clinics.length,
-      data: clinics
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error"
-    });
-  }
-};
-
-// Get Single Clinic
-
+// Get Logged-in Owner's Own Clinic
 const getClinicById = async (req, res) => {
   try {
     const clinicId = Number(req.params.id);
 
+    // Validate clinic ID
     if (!Number.isInteger(clinicId) || clinicId <= 0) {
       return res.status(400).json({
         success: false,
@@ -97,7 +14,17 @@ const getClinicById = async (req, res) => {
       });
     }
 
-    const clinic = await Clinic.findOne({ clinicId });
+    // Prevent access to another clinic
+    if (clinicId !== req.user.clinicId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot access another clinic"
+      });
+    }
+
+    const clinic = await Clinic.findOne({
+      clinicId: req.user.clinicId
+    });
 
     if (!clinic) {
       return res.status(404).json({
@@ -112,7 +39,7 @@ const getClinicById = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Get Clinic Error:", error);
 
     return res.status(500).json({
       success: false,
@@ -122,8 +49,7 @@ const getClinicById = async (req, res) => {
 };
 
 
-// Update Clinic
-
+// Update Logged-in Owner's Own Clinic
 const updateClinic = async (req, res) => {
   try {
     const clinicId = Number(req.params.id);
@@ -135,19 +61,48 @@ const updateClinic = async (req, res) => {
       });
     }
 
+    // Prevent updating another clinic
+    if (clinicId !== req.user.clinicId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot update another clinic"
+      });
+    }
+
     const {
       name,
       email,
       phone,
       address,
-      clinicType,
-      status
+      clinicType
     } = req.body;
 
-    if (email) {
+    const updateData = {};
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || name.trim().length < 2) {
+        return res.status(400).json({
+          success: false,
+          message: "Clinic name must contain at least 2 characters"
+        });
+      }
+
+      updateData.name = name.trim();
+    }
+
+    if (email !== undefined) {
+      if (typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid clinic email"
+        });
+      }
+
+      const normalizedEmail = email.toLowerCase().trim();
+
       const existingClinic = await Clinic.findOne({
-        email: email.toLowerCase().trim(),
-        clinicId: { $ne: clinicId }
+        email: normalizedEmail,
+        clinicId: { $ne: req.user.clinicId }
       });
 
       if (existingClinic) {
@@ -156,19 +111,52 @@ const updateClinic = async (req, res) => {
           message: "Email already belongs to another clinic"
         });
       }
+
+      updateData.email = normalizedEmail;
     }
 
-    const updateData = {};
+    if (phone !== undefined) {
+      if (typeof phone !== "string" || phone.trim().length < 5) {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid clinic phone number"
+        });
+      }
 
-    if (name !== undefined) updateData.name = name;
-    if (email !== undefined) updateData.email = email.toLowerCase().trim();
-    if (phone !== undefined) updateData.phone = phone;
-    if (address !== undefined) updateData.address = address;
-    if (clinicType !== undefined) updateData.clinicType = clinicType;
-    if (status !== undefined) updateData.status = status;
+      updateData.phone = phone.trim();
+    }
+
+    if (address !== undefined) {
+      if (typeof address !== "string" || address.trim().length < 5) {
+        return res.status(400).json({
+          success: false,
+          message: "Clinic address must contain at least 5 characters"
+        });
+      }
+
+      updateData.address = address.trim();
+    }
+
+    if (clinicType !== undefined) {
+      if (!["clinic", "hospital"].includes(clinicType)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid clinic type"
+        });
+      }
+
+      updateData.clinicType = clinicType;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid clinic information provided"
+      });
+    }
 
     const clinic = await Clinic.findOneAndUpdate(
-      { clinicId },
+      { clinicId: req.user.clinicId },
       { $set: updateData },
       {
         new: true,
@@ -190,45 +178,7 @@ const updateClinic = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error"
-    });
-  }
-};
-
-
-// Delete Clinic
-
-const deleteClinic = async (req, res) => {
-  try {
-    const clinicId = Number(req.params.id);
-
-    if (!Number.isInteger(clinicId) || clinicId <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid clinic ID"
-      });
-    }
-
-    const clinic = await Clinic.findOneAndDelete({ clinicId });
-
-    if (!clinic) {
-      return res.status(404).json({
-        success: false,
-        message: "Clinic not found"
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Clinic deleted successfully"
-    });
-
-  } catch (error) {
-    console.error(error);
+    console.error("Update Clinic Error:", error);
 
     return res.status(500).json({
       success: false,
@@ -239,9 +189,6 @@ const deleteClinic = async (req, res) => {
 
 
 module.exports = {
-  registerClinic,
-  getAllClinics,
   getClinicById,
-  updateClinic,
-  deleteClinic
+  updateClinic
 };

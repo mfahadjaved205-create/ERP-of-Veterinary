@@ -5,6 +5,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
 const clinicRoutes = require("./routes/clinicRoutes");
 const connectDB = require("./config/db");
@@ -44,6 +45,7 @@ const apiLimiter = rateLimit({
 app.use("/api", apiLimiter);
 
 app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
 app.use("/api/clinics", clinicRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/owners", ownerRoutes);

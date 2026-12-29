@@ -3,38 +3,46 @@ const express = require("express");
 const router = express.Router();
 
 const {
-  registerUser,
+  registerOwner,
   loginUser,
+  refreshAccessToken,
+  logoutUser,
   getMe
 } = require("../controllers/authController");
 
 const { protect } = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
-
 const validate = require("../middleware/validateMiddleware");
 
 const {
-  registerSchema,
+  ownerRegisterSchema,
   loginSchema
 } = require("../validators/authValidator");
 
-// Public routes
+// Public: Initial Clinic Owner Registration
 router.post(
-  "/register",
-  validate(registerSchema),
-  registerUser
+  "/register-owner",
+  validate(ownerRegisterSchema),
+  registerOwner
 );
 
+// Public: Login
 router.post(
   "/login",
   validate(loginSchema),
   loginUser
 );
 
-// Authenticated route
+// Public: Refresh Access Token
+router.post("/refresh", refreshAccessToken);
+
+// Public: Logout
+router.post("/logout", logoutUser);
+
+// Protected: Logged-in User Profile
 router.get("/me", protect, getMe);
 
-// Admin-only test route
+// Protected: Admin Test
 router.get(
   "/admin-test",
   protect,
