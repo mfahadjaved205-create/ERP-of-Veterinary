@@ -1,110 +1,162 @@
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Users,
   UserPlus,
   Search,
   Phone,
-  Mail,
   MapPin,
   PawPrint,
   X,
   Plus,
-  MoreHorizontal,
   Pencil,
   Trash2,
   Eye,
   AlertTriangle,
   Save,
+  LoaderCircle,
+  RefreshCw,
+  ChevronRight,
+  ShieldCheck,
+  Filter,
+  CalendarDays,
+  ArrowUpRight,
+  UserRound,
 } from "lucide-react";
-
-const initialOwners = [
-  {
-    id: 1,
-    name: "Ahmed Khan",
-    email: "ahmed@gmail.com",
-    phone: "03001234567",
-    address: "Faisalabad",
-    animals: 3,
-  },
-  {
-    id: 2,
-    name: "Sara Malik",
-    email: "sara@gmail.com",
-    phone: "03012345678",
-    address: "Lahore",
-    animals: 2,
-  },
-  {
-    id: 3,
-    name: "Usman Ali",
-    email: "usman@gmail.com",
-    phone: "03123456789",
-    address: "Islamabad",
-    animals: 1,
-  },
-  {
-    id: 4,
-    name: "Ayesha Noor",
-    email: "ayesha@gmail.com",
-    phone: "03214567890",
-    address: "Faisalabad",
-    animals: 2,
-  },
-  {
-    id: 5,
-    name: "Bilal Ahmed",
-    email: "bilal@gmail.com",
-    phone: "03331234567",
-    address: "Multan",
-    animals: 4,
-  },
-];
+import api from "../api/axios";
 
 const emptyForm = {
   name: "",
-  email: "",
   phone: "",
+  city: "",
   address: "",
 };
 
 function PetOwners() {
-  const [owners, setOwners] = useState(initialOwners);
+  const [owners, setOwners] = useState([]);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [validationError, setValidationError] = useState("");
-  const [menuId, setMenuId] = useState(null);
   const [selectedOwner, setSelectedOwner] = useState(null);
   const [deleteOwner, setDeleteOwner] = useState(null);
   const [blockedOwner, setBlockedOwner] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
+
+  const getErrorMessage = (error) =>
+    error.response?.data?.message ||
+    error.response?.data?.errors?.[0]?.message ||
+    error.message ||
+    "Something went wrong. Please try again.";
+
+  const loadOwners = async () => {
+    try {
+      setLoading(true);
+      setPageError("");
+
+      const [ownersResponse, animalsResponse] = await Promise.all([
+        api.get("/owners"),
+        api.get("/animals"),
+      ]);
+
+      const ownersData = ownersResponse.data?.data || [];
+      const animalsData = animalsResponse.data?.data || [];
+
+      const animalCounts = {};
+
+      animalsData.forEach((animal) => {
+        const ownerId = animal.owner?.ownerId;
+
+        if (ownerId !== undefined && ownerId !== null) {
+          animalCounts[ownerId] = (animalCounts[ownerId] || 0) + 1;
+        }
+      });
+
+      const formattedOwners = ownersData.map((owner) => ({
+        ...owner,
+        id: owner.ownerId,
+        animals: animalCounts[owner.ownerId] || 0,
+        phone: owner.phone || "",
+        city: owner.city || "",
+        address: owner.address || "",
+      }));
+
+      setOwners(formattedOwners);
+    } catch (error) {
+      setPageError(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOwners();
+  }, []);
 
   const totalAnimals = owners.reduce(
     (total, owner) => total + owner.animals,
     0
   );
 
-  const newOwners = owners.filter((owner) => owner.id > 5).length;
+  const newOwners = owners.filter((owner) => {
+    if (!owner.createdAt) return false;
 
-  const filteredOwners = owners.filter((owner) => {
-    const value = search.toLowerCase();
+    const createdDate = new Date(owner.createdAt);
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    return (
-      owner.name.toLowerCase().includes(value) ||
-      owner.email.toLowerCase().includes(value) ||
-      owner.phone.includes(value) ||
-      owner.address.toLowerCase().includes(value)
-    );
-  });
+    return createdDate >= thirtyDaysAgo;
+  }).length;
 
-  const getInitials = (name) =>
+  const ownersWithAnimals = owners.filter(
+    (owner) => owner.animals > 0
+  ).length;
+
+  const filteredOwners = useMemo(() => {
+    const value = search.trim().toLowerCase();
+
+    return owners.filter((owner) => {
+      const matchesSearch = [
+        owner.name,
+        owner.phone,
+        owner.city,
+        owner.address,
+        String(owner.ownerId),
+      ].some((item) => String(item || "").toLowerCase().includes(value));
+
+      const matchesFilter =
+        filter === "all"
+          ? true
+          : filter === "withAnimals"
+          ? owner.animals > 0
+          : owner.animals === 0;
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [owners, search, filter]);
+
+  const getInitials = (name = "") =>
     name
       .split(" ")
+      .filter(Boolean)
       .map((word) => word[0])
       .slice(0, 2)
       .join("")
       .toUpperCase();
+
+  const formatDate = (date) => {
+    if (!date) return "Not available";
+
+    return new Date(date).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
   const openAddForm = () => {
     setEditingId(null);
@@ -114,15 +166,16 @@ function PetOwners() {
   };
 
   const openEditForm = (owner) => {
-    setEditingId(owner.id);
+    setEditingId(owner.ownerId);
+
     setFormData({
-      name: owner.name,
-      email: owner.email,
-      phone: owner.phone,
-      address: owner.address,
+      name: owner.name || "",
+      phone: owner.phone || "",
+      city: owner.city || "",
+      address: owner.address || "",
     });
+
     setValidationError("");
-    setMenuId(null);
     setShowForm(true);
   };
 
@@ -133,95 +186,96 @@ function PetOwners() {
     setValidationError("");
   };
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
     setValidationError("");
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-    const email = formData.email.trim().toLowerCase();
-    const phone = formData.phone.replace(/\D/g, "");
+    const name = formData.name.trim();
+    const phone = formData.phone.trim();
+    const city = formData.city.trim();
+    const address = formData.address.trim();
 
-    if (
-      !formData.name.trim() ||
-      !email ||
-      !phone ||
-      !formData.address.trim()
-    ) {
-      setValidationError("Please fill in all fields.");
+    if (!name || !phone) {
+      setValidationError("Owner name and phone number are required.");
       return;
     }
 
-    const duplicateEmail = owners.some(
-      (owner) =>
-        owner.id !== editingId &&
-        owner.email.toLowerCase() === email
-    );
+    if (name.length < 2) {
+      setValidationError("Name must contain at least 2 characters.");
+      return;
+    }
+
+    if (phone.replace(/\D/g, "").length < 7) {
+      setValidationError("Please enter a valid phone number.");
+      return;
+    }
 
     const duplicatePhone = owners.some(
       (owner) =>
-        owner.id !== editingId &&
-        owner.phone.replace(/\D/g, "") === phone
+        owner.ownerId !== editingId &&
+        owner.phone?.replace(/\D/g, "") === phone.replace(/\D/g, "")
     );
-
-    if (duplicateEmail) {
-      setValidationError("This email address is already registered.");
-      return;
-    }
 
     if (duplicatePhone) {
       setValidationError("This phone number is already registered.");
       return;
     }
 
-    if (editingId !== null) {
-      setOwners((previous) =>
-        previous.map((owner) =>
-          owner.id === editingId
-            ? {
-                ...owner,
-                name: formData.name.trim(),
-                email,
-                phone: formData.phone.trim(),
-                address: formData.address.trim(),
-              }
-            : owner
-        )
-      );
-    } else {
-      const newOwner = {
-        id: Date.now(),
-        name: formData.name.trim(),
-        email,
-        phone: formData.phone.trim(),
-        address: formData.address.trim(),
-        animals: 0,
-      };
+    const payload = {
+      name,
+      phone,
+      city,
+      address,
+    };
 
-      setOwners((previous) => [...previous, newOwner]);
+    try {
+      setSaving(true);
+      setValidationError("");
+
+      if (editingId !== null) {
+        await api.put(`/owners/${editingId}`, payload);
+      } else {
+        await api.post("/owners", payload);
+      }
+
+      closeForm();
+      await loadOwners();
+    } catch (error) {
+      setValidationError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
-
-    closeForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteOwner) return;
 
-    setOwners((previous) =>
-      previous.filter((owner) => owner.id !== deleteOwner.id)
-    );
+    try {
+      setSaving(true);
 
-    setDeleteOwner(null);
+      await api.delete(`/owners/${deleteOwner.ownerId}`);
+
+      setDeleteOwner(null);
+      await loadOwners();
+    } catch (error) {
+      setPageError(getErrorMessage(error));
+      setDeleteOwner(null);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const requestDelete = (owner) => {
-    setMenuId(null);
-
     if (owner.animals > 0) {
       setBlockedOwner(owner);
       return;
@@ -231,230 +285,413 @@ function PetOwners() {
   };
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-[#3D8060] focus:ring-2 focus:ring-green-50";
+    "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 hover:border-gray-300 focus:border-[#3D8060] focus:ring-4 focus:ring-[#3D8060]/10";
+
+  const actionButton =
+    "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition duration-200 hover:-translate-y-0.5";
+
+  const statCards = [
+    {
+      label: "Total Owners",
+      value: owners.length,
+      description: "Registered pet owners",
+      icon: Users,
+      iconBg: "bg-[#E7F1E9]",
+      iconColor: "text-[#34724F]",
+      accent: "from-[#EAF4EC] to-white",
+    },
+    {
+      label: "Registered Animals",
+      value: totalAnimals,
+      description: "Animals linked to owners",
+      icon: PawPrint,
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+      accent: "from-blue-50 to-white",
+    },
+    {
+      label: "New Owners",
+      value: newOwners,
+      description: "Added in the last 30 days",
+      icon: UserPlus,
+      iconBg: "bg-amber-50",
+      iconColor: "text-amber-600",
+      accent: "from-amber-50 to-white",
+    },
+  ];
 
   return (
-    <div className="min-w-0 space-y-5 sm:space-y-6">
+    <div className="min-w-0 space-y-4 pb-8">
 
-      {/* Page Heading */}
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-[#3D8060] sm:text-sm">
-            Clinic Management / Owners
-          </p>
+      {/* Page Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#E3EDE4] bg-gradient-to-r from-white via-[#FAFCF9] to-[#EDF5EE] p-4 sm:p-5">
+        <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full bg-[#DCEBDD]/50 blur-3xl" />
+        <div className="absolute -bottom-20 right-32 h-40 w-40 rounded-full bg-[#C7DDCB]/30 blur-3xl" />
 
-          <h1 className="mt-1 text-xl font-bold text-[#173D2D] sm:text-2xl">
-            Pet Owners
-          </h1>
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#4B8060]">
+              <span>Clinic Management</span>
+              <ChevronRight size={13} />
+              <span className="text-[#173D2D]">Pet Owners</span>
+            </div>
 
-          <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-            Manage pet owners and their contact information.
-          </p>
+            <h1 className="text-2xl font-bold tracking-tight text-[#173D2D] sm:text-3xl">
+              Pet Owners
+            </h1>
+
+            <p className="mt-2 max-w-lg text-sm leading-6 text-gray-500">
+              Manage your clinic's pet owners, contact information and
+              registered animals from one place.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D9E9DC] bg-white/80 px-3 py-1.5 text-xs font-medium text-[#34724F]">
+                <ShieldCheck size={13} />
+                Owner Management
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500">
+                <Users size={13} />
+                {loading ? "Loading..." : `${owners.length} registered owners`}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 gap-2">
+            <button
+              onClick={loadOwners}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-[#BCD3C0] hover:bg-[#F7FAF7] disabled:opacity-60"
+            >
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
+            <button
+              onClick={openAddForm}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#173D2D]/15 transition hover:-translate-y-0.5 hover:bg-[#24553D] hover:shadow-xl sm:flex-none"
+            >
+              <Plus size={18} />
+              Add New Owner
+            </button>
+          </div>
         </div>
-
-        <button
-          onClick={openAddForm}
-          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#24553D] sm:w-auto"
-        >
-          <Plus size={18} />
-          Add New Owner
-        </button>
       </div>
+
+      {/* API Error */}
+      {pageError && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+          <p>{pageError}</p>
+          <button
+            onClick={loadOwners}
+            className="shrink-0 font-semibold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 min-[500px]:grid-cols-2 xl:grid-cols-3">
+        {statCards.map((card) => {
+          const Icon = card.icon;
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-green-50 p-1.5 text-[#3D8060]">
-              <Users size={18} />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Total Owners</p>
-              <h3 className="text-2xl font-bold text-[#173D2D]">
-                {owners.length}
-              </h3>
-            </div>
-          </div>
-        </div>
+          return (
+            <div
+              key={card.label}
+              className={`group relative overflow-hidden rounded-2xl border border-gray-100 bg-gradient-to-br ${card.accent} p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg`}
+            >
+              <div className="absolute -right-7 -top-7 h-24 w-24 rounded-full bg-white/60 transition duration-300 group-hover:scale-125" />
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-blue-50 p-1.5 text-blue-600">
-              <PawPrint size={18} />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Registered Animals</p>
-              <h3 className="text-2xl font-bold text-[#173D2D]">
-                {totalAnimals}
-              </h3>
-            </div>
-          </div>
-        </div>
+              <div className="relative flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">
+                    {card.label}
+                  </p>
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm min-[420px]:col-span-2 xl:col-span-1">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-amber-50 p-1.5 text-amber-600">
-              <UserPlus size={18} />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">New Owners</p>
-              <h3 className="text-2xl font-bold text-[#173D2D]">
-                {newOwners}
-              </h3>
-            </div>
-          </div>
-        </div>
+                  <h3 className="mt-3 text-3xl font-bold tracking-tight text-[#173D2D]">
+                    {loading ? "..." : card.value}
+                  </h3>
 
+                  <p className="mt-2 text-xs text-gray-400">
+                    {card.description}
+                  </p>
+                </div>
+
+                <div className={`rounded-2xl p-3 ${card.iconBg} ${card.iconColor}`}>
+                  <Icon size={22} />
+                </div>
+              </div>
+
+              <div className="relative mt-4 flex items-center justify-between border-t border-gray-200/70 pt-3">
+                <span className="text-[11px] font-medium text-gray-400">
+                  
+                </span>
+                <ArrowUpRight size={15} className="text-[#6A9A77]" />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Owners Table */}
-      <div className="min-w-0 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm sm:rounded-2xl">
+      {/* Directory */}
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
 
-        <div className="flex min-w-0 flex-col gap-4 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-[#173D2D] sm:text-lg">
-              Owners Directory
-            </h2>
-            <p className="mt-1 text-xs text-gray-500">
-              View and manage registered pet owners.
-            </p>
+        {/* Directory Header */}
+        <div className="border-b border-gray-100 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="rounded-xl bg-[#EAF3EB] p-2 text-[#34724F]">
+                  <Users size={19} />
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-[#173D2D]">
+                    Owners Directory
+                  </h2>
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    Complete list of registered pet owners
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative w-full xl:max-w-sm">
+              <Search
+                size={17}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+
+              <input
+                type="text"
+                placeholder="Search name, phone, city or ID..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className={inputClass + " py-3 pl-10"}
+              />
+
+              {search && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 hover:bg-gray-100"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="relative w-full min-w-0 lg:max-w-xs">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
+          {/* Filters */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold text-gray-400">
+              <Filter size={14} />
+              Filter:
+            </span>
 
-            <input
-              type="text"
-              placeholder="Search name, phone, address..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className={inputClass + " py-2.5 pl-10"}
-            />
+            {[
+              { value: "all", label: "All Owners", count: owners.length },
+              {
+                value: "withAnimals",
+                label: "With Animals",
+                count: ownersWithAnimals,
+              },
+              {
+                value: "noAnimals",
+                label: "No Animals",
+                count: owners.length - ownersWithAnimals,
+              },
+            ].map((item) => (
+              <button
+                key={item.value}
+                onClick={() => setFilter(item.value)}
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  filter === item.value
+                    ? "border-[#C8DDCC] bg-[#EAF3EB] text-[#24553D]"
+                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50"
+                }`}
+              >
+                {item.label}
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+                    filter === item.value
+                      ? "bg-white text-[#34724F]"
+                      : "bg-gray-100 text-gray-500"
+                  }`}
+                >
+                  {item.count}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
+        {/* Table */}
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
-
-            <thead className="bg-[#F5F8F4]">
-              <tr className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                <th className="px-6 py-4">Owner</th>
+          <table className="w-full min-w-[950px] text-left">
+            <thead className="bg-[#F7F9F6]">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                <th className="px-6 py-4">Owner Information</th>
                 <th className="px-6 py-4">Contact</th>
-                <th className="px-6 py-4">Address</th>
-                <th className="px-6 py-4">Animals</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">Location</th>
+                <th className="px-6 py-4">Registered Animals</th>
+                <th className="px-6 py-4 text-center">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredOwners.map((owner) => (
-                <tr
-                  key={owner.id}
-                  className="transition hover:bg-[#FAFCF9]"
-                >
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E5F0E7] text-sm font-bold text-[#24553D]">
-                        {getInitials(owner.name)}
-                      </div>
-
-                      <div>
-                        <p className="text-sm font-semibold text-gray-800">
-                          {owner.name}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          Owner ID: #{String(owner.id).slice(-6)}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <div className="space-y-1.5">
-                      <p className="flex items-center gap-2 text-sm text-gray-600">
-                        <Mail size={14} className="shrink-0 text-gray-400" />
-                        {owner.email}
-                      </p>
-
-                      <p className="flex items-center gap-2 text-xs text-gray-500">
-                        <Phone size={13} className="shrink-0 text-gray-400" />
-                        {owner.phone}
-                      </p>
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <p className="flex items-center gap-2 text-sm text-gray-600">
-                      <MapPin size={15} className="shrink-0 text-gray-400" />
-                      {owner.address}
+              {loading ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-16 text-center">
+                    <LoaderCircle
+                      className="mx-auto mb-3 animate-spin text-[#3D8060]"
+                      size={30}
+                    />
+                    <p className="text-sm font-semibold text-gray-600">
+                      Loading owners...
+                    </p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      Fetching information from database
                     </p>
                   </td>
+                </tr>
+              ) : (
+                filteredOwners.map((owner) => (
+                  <tr
+                    key={owner.ownerId}
+                    className="group transition-colors duration-200 hover:bg-[#FAFCFA]"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#DDEBDD] to-[#F0F6F0] text-sm font-bold text-[#24553D] ring-1 ring-[#D8E7DA]">
+                          {getInitials(owner.name) || <UserRound size={18} />}
+                        </div>
 
-                  <td className="px-6 py-4">
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-[#34724F]">
-                      <PawPrint size={13} />
-                      {owner.animals} Animals
-                    </span>
-                  </td>
+                        <div>
+                          <p className="text-sm font-bold text-gray-800 transition group-hover:text-[#24553D]">
+                            {owner.name}
+                          </p>
 
-                  <td className="relative px-6 py-4 text-right">
-                    <button
-                      onClick={() =>
-                        setMenuId(menuId === owner.id ? null : owner.id)
-                      }
-                      className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-[#173D2D]"
-                    >
-                      <MoreHorizontal size={20} />
-                    </button>
+                          <p className="mt-1 text-xs text-gray-400">
+                            Owner ID: #{owner.ownerId}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
 
-                    {menuId === owner.id && (
-                      <div className="absolute right-10 top-12 z-30 w-44 rounded-xl border border-gray-100 bg-white p-1.5 text-left shadow-xl">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="rounded-lg bg-gray-50 p-2 text-gray-400">
+                          <Phone size={14} />
+                        </div>
+
+                        <span className="text-sm font-medium text-gray-600">
+                          {owner.phone || "Not provided"}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex items-start gap-2.5">
+                        <div className="mt-0.5 rounded-lg bg-gray-50 p-2 text-gray-400">
+                          <MapPin size={14} />
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-semibold text-gray-700">
+                            {owner.city || "City not provided"}
+                          </p>
+
+                          <p className="mt-1 max-w-[190px] truncate text-xs text-gray-400">
+                            {owner.address || "No address added"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col items-start gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                            owner.animals > 0
+                              ? "bg-[#EAF3EB] text-[#34724F]"
+                              : "bg-gray-100 text-gray-500"
+                          }`}
+                        >
+                          <PawPrint size={13} />
+                          {owner.animals} Animals
+                        </span>
+
+                        <span className="text-[10px] text-gray-400">
+                          {owner.animals > 0
+                            ? "Linked to this owner"
+                            : "No animals registered"}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-2">
                         <button
-                          onClick={() => {
-                            setSelectedOwner(owner);
-                            setMenuId(null);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          onClick={() => setSelectedOwner(owner)}
+                          title="View Details"
+                          className={`${actionButton} border-blue-100 bg-white text-blue-600 hover:border-blue-200 hover:bg-blue-50`}
                         >
                           <Eye size={16} />
-                          View Details
                         </button>
 
                         <button
                           onClick={() => openEditForm(owner)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          title="Edit Owner"
+                          className={`${actionButton} border-[#DCEBDD] bg-white text-[#34724F] hover:border-[#BBD6C0] hover:bg-[#EAF3EB]`}
                         >
                           <Pencil size={16} />
-                          Edit Owner
                         </button>
 
                         <button
                           onClick={() => requestDelete(owner)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
+                          title="Delete Owner"
+                          className={`${actionButton} border-red-100 bg-white text-red-500 hover:border-red-200 hover:bg-red-50`}
                         >
                           <Trash2 size={16} />
-                          Delete Owner
                         </button>
                       </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                ))
+              )}
 
-              {filteredOwners.length === 0 && (
+              {!loading && filteredOwners.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center">
-                    <Users className="mx-auto mb-3 text-gray-300" size={32} />
-                    <p className="text-sm font-medium text-gray-600">
+                  <td colSpan="5" className="px-6 py-16 text-center">
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F3F7F3] text-[#8BAE91]">
+                      <Users size={27} />
+                    </div>
+
+                    <p className="text-sm font-bold text-gray-700">
                       No owners found
                     </p>
-                    <p className="mt-1 text-xs text-gray-400">
-                      Try another search or add a new owner.
+
+                    <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-gray-400">
+                      Try changing your search or filter, or register a new
+                      pet owner.
                     </p>
+
+                    {search && (
+                      <button
+                        onClick={() => {
+                          setSearch("");
+                          setFilter("all");
+                        }}
+                        className="mt-4 text-xs font-bold text-[#34724F] hover:underline"
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}
@@ -462,33 +699,47 @@ function PetOwners() {
           </table>
         </div>
 
-        <div className="border-t border-gray-100 px-4 py-4 sm:px-6">
+        {/* Table Footer */}
+        <div className="flex flex-col gap-2 border-t border-gray-100 bg-[#FCFDFC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-xs text-gray-400">
-            Showing {filteredOwners.length} of {owners.length} owners
+            Showing{" "}
+            <span className="font-bold text-gray-600">
+              {filteredOwners.length}
+            </span>{" "}
+            of{" "}
+            <span className="font-bold text-gray-600">{owners.length}</span>{" "}
+            owners
           </p>
         </div>
       </div>
 
-      {/* Add / Edit Owner Modal */}
+      {/* Add / Edit Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-4">
-          <div className="my-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10271C]/50 p-3 backdrop-blur-sm sm:p-4">
+          <div className="my-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/50 bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-gradient-to-r from-[#F5F9F5] to-white p-4 sm:p-5">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#4B8060]">
+                  <Users size={14} />
+                  Owner Management
+                </div>
 
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 p-4 sm:p-5">
-              <div className="min-w-0">
-                <h2 className="text-base font-bold text-[#173D2D] sm:text-lg">
-                  {editingId !== null ? "Edit Pet Owner" : "Add New Owner"}
+                <h2 className="text-lg font-bold text-[#173D2D]">
+                  {editingId !== null ? "Edit Pet Owner" : "Register New Owner"}
                 </h2>
-                <p className="mt-1 text-xs text-gray-500">
-                  Enter the owner's information below.
+
+                <p className="mt-1 text-xs text-gray-400">
+                  {editingId !== null
+                    ? "Update the owner's information."
+                    : "Enter the owner's contact information."}
                 </p>
               </div>
 
               <button
                 onClick={closeForm}
-                className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100"
+                className="rounded-xl border border-gray-200 bg-white p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
               >
-                <X size={20} />
+                <X size={19} />
               </button>
             </div>
 
@@ -497,35 +748,22 @@ function PetOwners() {
               className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5"
             >
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Full Name
+                <label className="mb-2 block text-xs font-bold text-gray-600">
+                  Full Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="Enter full name"
+                  placeholder="Enter owner's full name"
                   className={inputClass}
+                  required
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="example@email.com"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Phone Number
+                <label className="mb-2 block text-xs font-bold text-gray-600">
+                  Phone Number <span className="text-red-500">*</span>
                 </label>
                 <input
                   name="phone"
@@ -533,43 +771,70 @@ function PetOwners() {
                   onChange={handleChange}
                   placeholder="03XXXXXXXXX"
                   className={inputClass}
+                  required
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Address / City
+                <label className="mb-2 block text-xs font-bold text-gray-600">
+                  City
                 </label>
                 <input
-                  name="address"
-                  value={formData.address}
+                  name="city"
+                  value={formData.city}
                   onChange={handleChange}
-                  placeholder="Enter city or address"
+                  placeholder="Enter city"
                   className={inputClass}
                 />
               </div>
 
+              <div>
+                <label className="mb-2 block text-xs font-bold text-gray-600">
+                  Complete Address
+                </label>
+                <textarea
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="House number, street, area..."
+                  rows={3}
+                  className={inputClass + " resize-none"}
+                />
+              </div>
+
               {validationError && (
-                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
-                  {validationError}
-                </p>
+                <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
+                  <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+                  <p>{validationError}</p>
+                </div>
               )}
 
-              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end sm:gap-3">
+              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="w-full rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 sm:w-auto"
+                  disabled={saving}
+                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24553D] sm:w-auto"
+                  disabled={saving}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#173D2D]/10 transition hover:bg-[#24553D] disabled:opacity-60"
                 >
-                  <Save size={16} />
-                  {editingId !== null ? "Update Owner" : "Save Owner"}
+                  {saving ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <Save size={17} />
+                  )}
+
+                  {saving
+                    ? "Saving..."
+                    : editingId !== null
+                    ? "Update Owner"
+                    : "Save Owner"}
                 </button>
               </div>
             </form>
@@ -579,121 +844,142 @@ function PetOwners() {
 
       {/* Owner Details Modal */}
       {selectedOwner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-4">
-          <div className="my-auto max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10271C]/50 p-3 backdrop-blur-sm sm:p-4">
+          <div className="my-auto max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/50 bg-white shadow-2xl">
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#173D2D] to-[#32664A] px-6 pb-7 pt-6 text-white">
+              <div className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[20px] border-white/5" />
 
-            <div className="sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white p-4 sm:p-5">
-              <h2 className="text-base font-bold text-[#173D2D] sm:text-lg">
-                Owner Details
-              </h2>
+              <div className="relative flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60">
+                    OWNER PROFILE
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold">Owner Details</h2>
+                </div>
 
-              <button
-                onClick={() => setSelectedOwner(null)}
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"
-              >
-                <X size={20} />
-              </button>
-            </div>
+                <button
+                  onClick={() => setSelectedOwner(null)}
+                  className="rounded-xl bg-white/10 p-2 text-white transition hover:bg-white/20"
+                >
+                  <X size={19} />
+                </button>
+              </div>
 
-            <div className="p-4 sm:p-6">
-              <div className="mb-6 flex flex-col items-center text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E5F0E7] text-xl font-bold text-[#24553D]">
+              <div className="relative mt-6 flex items-center gap-3">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-xl font-bold text-white">
                   {getInitials(selectedOwner.name)}
                 </div>
 
-                <h3 className="mt-3 text-lg font-bold text-gray-800">
-                  {selectedOwner.name}
-                </h3>
-
-                <p className="text-xs text-gray-400">
-                  Owner ID: #{String(selectedOwner.id).slice(-6)}
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex min-w-0 items-start gap-3">
-                  <Mail className="mt-0.5 shrink-0 text-[#3D8060]" size={18} />
-                  <div className="min-w-0">
-                    <p className="text-xs text-gray-400">Email</p>
-                    <p className="break-all text-sm font-medium text-gray-700">
-                      {selectedOwner.email}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Phone className="mt-0.5 shrink-0 text-[#3D8060]" size={18} />
-                  <div>
-                    <p className="text-xs text-gray-400">Phone</p>
-                    <p className="text-sm font-medium text-gray-700">
-                      {selectedOwner.phone}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 shrink-0 text-[#3D8060]" size={18} />
-                  <div>
-                    <p className="text-xs text-gray-400">Address</p>
-                    <p className="break-words text-sm font-medium text-gray-700">
-                      {selectedOwner.address}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <PawPrint className="mt-0.5 shrink-0 text-[#3D8060]" size={18} />
-                  <div>
-                    <p className="text-xs text-gray-400">Registered Animals</p>
-                    <p className="text-sm font-medium text-gray-700">
-                      {selectedOwner.animals} Animals
-                    </p>
-                  </div>
+                <div>
+                  <h3 className="text-lg font-bold">
+                    {selectedOwner.name}
+                  </h3>
+                  <p className="mt-1 text-xs text-white/60">
+                    Owner ID: #{selectedOwner.ownerId}
+                  </p>
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white">
+                    <ShieldCheck size={12} />
+                    Registered Owner
+                  </span>
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-4 p-4 sm:p-5">
+              {[
+                {
+                  icon: Phone,
+                  label: "Phone Number",
+                  value: selectedOwner.phone || "Not provided",
+                },
+                {
+                  icon: MapPin,
+                  label: "City",
+                  value: selectedOwner.city || "Not provided",
+                },
+                {
+                  icon: MapPin,
+                  label: "Complete Address",
+                  value: selectedOwner.address || "Not provided",
+                },
+                {
+                  icon: PawPrint,
+                  label: "Registered Animals",
+                  value: `${selectedOwner.animals} Animals`,
+                },
+                {
+                  icon: CalendarDays,
+                  label: "Registration Date",
+                  value: formatDate(selectedOwner.createdAt),
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <div
+                    key={item.label}
+                    className="flex items-start gap-3 rounded-xl border border-gray-100 bg-[#FCFDFC] p-3.5"
+                  >
+                    <div className="rounded-lg bg-[#EAF3EB] p-2 text-[#34724F]">
+                      <Icon size={17} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                        {item.label}
+                      </p>
+                      <p className="mt-1 break-words text-sm font-semibold text-gray-700">
+                        {item.value}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
 
               <button
                 onClick={() => setSelectedOwner(null)}
-                className="mt-6 w-full rounded-xl bg-[#173D2D] py-3 text-sm font-semibold text-white hover:bg-[#24553D]"
+                className="mt-2 w-full rounded-xl bg-[#173D2D] py-3 text-sm font-bold text-white transition hover:bg-[#24553D]"
               >
-                Close
+                Close Profile
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation */}
       {deleteOwner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl sm:p-6">
-
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <Trash2 size={22} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10271C]/50 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-white/50 bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <Trash2 size={25} />
             </div>
 
             <h2 className="mt-4 text-lg font-bold text-gray-800">
               Delete Owner?
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm leading-6 text-gray-500">
               Are you sure you want to delete{" "}
-              <strong>{deleteOwner.name}</strong>? This action cannot be undone.
+              <strong className="text-gray-700">{deleteOwner.name}</strong>?
+              This action cannot be undone.
             </p>
 
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-6 flex gap-2">
               <button
                 onClick={() => setDeleteOwner(null)}
-                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                disabled={saving}
+                className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
               >
                 Cancel
               </button>
 
               <button
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+                disabled={saving}
+                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
-                Delete
+                {saving ? "Deleting..." : "Delete Owner"}
               </button>
             </div>
           </div>
@@ -702,11 +988,10 @@ function PetOwners() {
 
       {/* Linked Animals Warning */}
       {blockedOwner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl sm:p-6">
-
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-              <AlertTriangle size={24} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10271C]/50 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-white/50 bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+              <AlertTriangle size={26} />
             </div>
 
             <h2 className="mt-4 text-lg font-bold text-gray-800">
@@ -714,23 +999,27 @@ function PetOwners() {
             </h2>
 
             <p className="mt-2 text-sm leading-6 text-gray-500">
-              <strong>{blockedOwner.name}</strong> has{" "}
-              <strong>{blockedOwner.animals} registered animals</strong>.
-              Reassign or remove the linked animals before deleting this owner.
+              <strong className="text-gray-700">{blockedOwner.name}</strong>{" "}
+              has{" "}
+              <strong className="text-[#34724F]">
+                {blockedOwner.animals} registered animals
+              </strong>
+              . Reassign or remove the linked animals before deleting this
+              owner.
             </p>
 
             <button
               onClick={() => setBlockedOwner(null)}
-              className="mt-6 w-full rounded-xl bg-[#173D2D] py-3 text-sm font-semibold text-white hover:bg-[#24553D]"
+              className="mt-6 w-full rounded-xl bg-[#173D2D] py-3 text-sm font-bold text-white transition hover:bg-[#24553D]"
             >
               Understood
             </button>
           </div>
         </div>
       )}
-
     </div>
   );
 }
 
 export default PetOwners;
+

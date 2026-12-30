@@ -1,96 +1,229 @@
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   PawPrint,
   Plus,
   Search,
   X,
   User,
-  Calendar,
+  CalendarDays,
   Dog,
-  MoreHorizontal,
-  ArrowRightLeft,
+  Cat,
   Eye,
   Pencil,
+  Trash2,
   Save,
+  RefreshCw,
+  Weight,
+  Palette,
+  Heart,
+  AlertCircle,
+  Filter,
 } from "lucide-react";
-
-const initialOwners = [
-  "Ahmed Khan",
-  "Sara Malik",
-  "Usman Ali",
-  "Ayesha Noor",
-  "Bilal Ahmed",
-];
-
-const initialAnimals = [
-  {
-    id: 1,
-    name: "Max",
-    species: "Dog",
-    breed: "German Shepherd",
-    gender: "Male",
-    age: "3 Years",
-    owner: "Ahmed Khan",
-  },
-  {
-    id: 2,
-    name: "Luna",
-    species: "Cat",
-    breed: "Persian",
-    gender: "Female",
-    age: "2 Years",
-    owner: "Sara Malik",
-  },
-  {
-    id: 3,
-    name: "Rocky",
-    species: "Dog",
-    breed: "Labrador",
-    gender: "Male",
-    age: "1 Year",
-    owner: "Usman Ali",
-  },
-  {
-    id: 4,
-    name: "Coco",
-    species: "Bird",
-    breed: "Cockatiel",
-    gender: "Female",
-    age: "8 Months",
-    owner: "Ayesha Noor",
-  },
-];
+import api from "../api/axios";
 
 const emptyForm = {
   name: "",
   species: "",
   breed: "",
   gender: "",
-  age: "",
+  dateOfBirth: "",
+  color: "",
+  weight: "",
   owner: "",
 };
 
+const inputClass =
+  "w-full rounded-xl border border-gray-200 bg-[#FAFCF9] px-4 py-3 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-[#3D8060] focus:ring-2 focus:ring-green-50";
+
+function calculateAge(dateOfBirth) {
+  if (!dateOfBirth) return "Not specified";
+
+  const birth = new Date(dateOfBirth);
+  if (Number.isNaN(birth.getTime())) return "Not specified";
+
+  const today = new Date();
+
+  let years = today.getFullYear() - birth.getFullYear();
+  let months = today.getMonth() - birth.getMonth();
+
+  if (today.getDate() < birth.getDate()) months--;
+
+  if (months < 0) {
+    years--;
+    months += 12;
+  }
+
+  if (years < 0) return "Not specified";
+  if (years === 0 && months === 0) return "Under 1 month";
+  if (years === 0) return `${months} Month${months === 1 ? "" : "s"}`;
+  if (months === 0) return `${years} Year${years === 1 ? "" : "s"}`;
+
+  return `${years}y ${months}m`;
+}
+
+function formatDate(date) {
+  if (!date) return "Not specified";
+
+  const value = new Date(date);
+  if (Number.isNaN(value.getTime())) return "Not specified";
+
+  return value.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getErrorMessage(error) {
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.errors?.[0]?.message ||
+    error?.message ||
+    "Something went wrong. Please try again."
+  );
+}
+
 function Animals() {
-  const [animals, setAnimals] = useState(initialAnimals);
-  const [owners] = useState(initialOwners);
+  const [animals, setAnimals] = useState([]);
+  const [owners, setOwners] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [pageError, setPageError] = useState("");
 
   const [search, setSearch] = useState("");
+  const [speciesFilter, setSpeciesFilter] = useState("All");
+
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
-  const [editingId, setEditingId] = useState(null);
+  const [editingAnimal, setEditingAnimal] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
 
-  const [menuId, setMenuId] = useState(null);
   const [selectedAnimal, setSelectedAnimal] = useState(null);
-  const [transferAnimal, setTransferAnimal] = useState(null);
-  const [newOwner, setNewOwner] = useState("");
-  const [transferError, setTransferError] = useState("");
+  const [medicalHistory, setMedicalHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [deleteAnimal, setDeleteAnimal] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const inputClass =
-    "w-full min-w-0 rounded-xl border border-gray-200 bg-[#FAFCF9] px-4 py-3 text-sm outline-none transition focus:border-[#3D8060] focus:ring-2 focus:ring-green-50";
+  const loadData = useCallback(async (showRefresh = false) => {
+    try {
+      if (showRefresh) setRefreshing(true);
+      else setLoading(true);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+      setPageError("");
+
+      const [animalResponse, ownerResponse] = await Promise.all([
+        api.get("/animals"),
+        api.get("/owners"),
+      ]);
+
+      setAnimals(animalResponse.data?.data || []);
+      setOwners(ownerResponse.data?.data || []);
+    } catch (error) {
+      setPageError(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+  const openAnimalDetails = async (animal) => {
+  setSelectedAnimal(animal);
+  setMedicalHistory([]);
+  setHistoryError("");
+  setHistoryLoading(true);
+
+  try {
+    const response = await api.get("/visits");
+    const visits = response.data?.data || [];
+
+    const animalVisits = visits.filter(
+      (visit) =>
+        Number(visit.animal?.animalId) === Number(animal.animalId)
+    );
+
+    setMedicalHistory(animalVisits);
+  } catch (error) {
+    setHistoryError(getErrorMessage(error));
+  } finally {
+    setHistoryLoading(false);
+  }
+};
+
+  const dogs = animals.filter(
+    (animal) => animal.species?.toLowerCase() === "dog"
+  ).length;
+
+  const cats = animals.filter(
+    (animal) => animal.species?.toLowerCase() === "cat"
+  ).length;
+
+  const filteredAnimals = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return animals.filter((animal) => {
+      const ownerName = animal.owner?.name || "";
+
+      const matchesSearch = [
+        animal.name,
+        animal.species,
+        animal.breed,
+        ownerName,
+        String(animal.animalId || ""),
+      ].some((value) => String(value || "").toLowerCase().includes(query));
+
+      const matchesSpecies =
+        speciesFilter === "All" || animal.species === speciesFilter;
+
+      return matchesSearch && matchesSpecies;
+    });
+  }, [animals, search, speciesFilter]);
+
+  const openAddForm = () => {
+    setEditingAnimal(null);
+    setFormData(emptyForm);
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const openEditForm = (animal) => {
+    setEditingAnimal(animal);
+
+    setFormData({
+      name: animal.name || "",
+      species: animal.species || "",
+      breed: animal.breed || "",
+      gender: animal.gender || "",
+      dateOfBirth: animal.dateOfBirth
+        ? new Date(animal.dateOfBirth).toISOString().slice(0, 10)
+        : "",
+      color: animal.color || "",
+      weight:
+        animal.weight !== undefined && animal.weight !== null
+          ? String(animal.weight)
+          : "",
+      owner: animal.owner?.ownerId ? String(animal.owner.ownerId) : "",
+    });
+
+    setFormError("");
+    setSelectedAnimal(null);
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingAnimal(null);
+    setFormData(emptyForm);
+    setFormError("");
+  };
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
 
     setFormData((previous) => ({
       ...previous,
@@ -98,360 +231,401 @@ function Animals() {
     }));
   };
 
-  const openAddForm = () => {
-    setEditingId(null);
-    setFormData(emptyForm);
-    setShowForm(true);
-  };
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setFormError("");
 
-  const openEditForm = (animal) => {
-    setEditingId(animal.id);
-
-    setFormData({
-      name: animal.name,
-      species: animal.species,
-      breed: animal.breed,
-      gender: animal.gender,
-      age: animal.age,
-      owner: animal.owner,
-    });
-
-    setMenuId(null);
-    setShowForm(true);
-  };
-
-  const closeForm = () => {
-    setShowForm(false);
-    setEditingId(null);
-    setFormData(emptyForm);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (editingId !== null) {
-      setAnimals((previous) =>
-        previous.map((animal) =>
-          animal.id === editingId
-            ? { ...animal, ...formData }
-            : animal
-        )
-      );
-    } else {
-      const newAnimal = {
-        id: Date.now(),
-        ...formData,
-      };
-
-      setAnimals((previous) => [newAnimal, ...previous]);
-    }
-
-    closeForm();
-  };
-
-  const openTransfer = (animal) => {
-    setTransferAnimal(animal);
-    setNewOwner(animal.owner);
-    setTransferError("");
-    setMenuId(null);
-  };
-
-  const handleTransfer = (e) => {
-    e.preventDefault();
-
-    if (!newOwner) {
-      setTransferError("Please select an owner.");
+    if (!editingAnimal && !formData.owner) {
+      setFormError("Please select a registered pet owner.");
       return;
     }
 
-    if (newOwner === transferAnimal.owner) {
-      setTransferError("This animal already belongs to this owner.");
-      return;
+    const payload = {
+      name: formData.name.trim(),
+      species: formData.species,
+      breed: formData.breed.trim() || "Unknown",
+      gender: formData.gender,
+      color: formData.color.trim(),
+    };
+
+    if (formData.dateOfBirth) {
+      payload.dateOfBirth = formData.dateOfBirth;
     }
 
-    setAnimals((previous) =>
-      previous.map((animal) =>
-        animal.id === transferAnimal.id
-          ? { ...animal, owner: newOwner }
-          : animal
-      )
-    );
+    if (formData.weight !== "") {
+      payload.weight = Number(formData.weight);
+    }
 
-    setTransferAnimal(null);
-    setNewOwner("");
-    setTransferError("");
+    if (!editingAnimal) {
+      payload.owner = Number(formData.owner);
+    }
+
+    try {
+      setSaving(true);
+
+      if (editingAnimal) {
+        await api.put(`/animals/${editingAnimal.animalId}`, payload);
+      } else {
+        await api.post("/animals", payload);
+      }
+
+      closeForm();
+      await loadData(true);
+    } catch (error) {
+      setFormError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const filteredAnimals = animals.filter((animal) =>
-    [
-      animal.name,
-      animal.species,
-      animal.breed,
-      animal.owner,
-    ].some((value) =>
-      value.toLowerCase().includes(search.toLowerCase())
-    )
-  );
+  const handleDelete = async () => {
+    if (!deleteAnimal) return;
 
-  const dogs = animals.filter(
-    (animal) => animal.species === "Dog"
-  ).length;
+    try {
+      setDeleting(true);
 
-  const cats = animals.filter(
-    (animal) => animal.species === "Cat"
-  ).length;
+      await api.delete(`/animals/${deleteAnimal.animalId}`);
+
+      setDeleteAnimal(null);
+      await loadData(true);
+    } catch (error) {
+      setPageError(getErrorMessage(error));
+      setDeleteAnimal(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const stats = [
+    {
+      title: "Total Animals",
+      value: animals.length,
+      description: "Registered animals",
+      icon: PawPrint,
+      iconBg: "bg-emerald-50",
+      iconColor: "text-emerald-700",
+      accent: "from-emerald-50/80",
+    },
+    {
+      title: "Dogs",
+      value: dogs,
+      description: "Registered dogs",
+      icon: Dog,
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-700",
+      accent: "from-blue-50/80",
+    },
+    {
+      title: "Cats",
+      value: cats,
+      description: "Registered cats",
+      icon: Cat,
+      iconBg: "bg-amber-50",
+      iconColor: "text-amber-700",
+      accent: "from-amber-50/80",
+    },
+  ];
 
   return (
-    <div className="min-w-0 space-y-5 sm:space-y-6">
+    <div className="min-w-0 space-y-4">
 
-      {/* Page Heading */}
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-[#3D8060] sm:text-sm">
-            Clinic Management / Animals
-          </p>
+      {/* Page Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#E7EFE7] bg-gradient-to-br from-white via-white to-[#EFF6EF] p-5 shadow-sm sm:p-7">
+        <div className="absolute -right-12 -top-16 size-48 rounded-full bg-[#DDEBDD]/40 blur-3xl" />
 
-          <h1 className="mt-1 text-xl font-bold text-[#142D23] sm:text-2xl">
-            Animals
-          </h1>
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#548365]">
+              Clinic Management/Animal
+            </p>
 
-          <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-            Manage registered animals and their information.
-          </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#173D2D] sm:text-3xl">
+              Animal Management
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500">
+              Manage animal profiles, registration details and their
+              associated pet owners.
+            </p>
+          </div>
+
+          <button
+            onClick={openAddForm}
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#326849]"
+          >
+            <Plus size={18} />
+            Register Animal
+          </button>
         </div>
-
-        <button
-          onClick={openAddForm}
-          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#326849] sm:w-auto"
-        >
-          <Plus size={18} />
-          Add New Animal
-        </button>
       </div>
 
       {/* Statistics */}
-      <section className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-gray-500 sm:text-sm">
-              Total Animals
-            </p>
-            <div className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
-              <PawPrint size={18} />
+          return (
+            <div
+              key={stat.title}
+              className={`rounded-2xl border border-gray-100 bg-gradient-to-br ${stat.accent} to-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md`}
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-500">
+                  {stat.title}
+                </p>
+
+                <div className={`rounded-xl p-2.5 ${stat.iconBg} ${stat.iconColor}`}>
+                  <Icon size={21} />
+                </div>
+              </div>
+
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#173D2D]">
+                {stat.value}
+              </h2>
+
+              <p className="mt-1 text-xs text-gray-400">
+                {stat.description}
+              </p>
             </div>
-          </div>
-          <h2 className="text-2xl font-bold text-[#142D23]">
-            {animals.length}
-          </h2>
-          <p className="text-xs text-gray-400">Registered animals</p>
-        </div>
-
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-gray-500 sm:text-sm">
-              Dogs
-            </p>
-            <div className="rounded-lg bg-blue-50 p-1.5 text-blue-700">
-              <Dog size={18} />
-            </div>
-          </div>
-          <h2 className="text-2xl font-bold text-[#142D23]">
-            {dogs}
-          </h2>
-          <p className="text-xs text-gray-400">Registered dogs</p>
-        </div>
-
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm min-[420px]:col-span-2 xl:col-span-1">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-gray-500 sm:text-sm">
-              Cats
-            </p>
-            <div className="rounded-lg bg-amber-50 p-1.5 text-amber-700">
-              <PawPrint size={18} />
-            </div>
-          </div>
-          <h2 className="text-2xl font-bold text-[#142D23]">
-            {cats}
-          </h2>
-          <p className="text-xs text-gray-400">Registered cats</p>
-        </div>
-
+          );
+        })}
       </section>
 
-      {/* Animals Table */}
-      <section className="min-w-0 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm sm:rounded-2xl">
+      {/* Error Message */}
+      {pageError && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
+          <div className="min-w-0 flex-1">{pageError}</div>
+          <button
+            onClick={() => loadData(true)}
+            className="shrink-0 font-semibold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
-        <div className="flex min-w-0 flex-col gap-4 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-[#142D23] sm:text-lg">
+      {/* Animal Directory */}
+      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-[#173D2D]">
               Registered Animals
             </h2>
-            <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-              View and manage animal records.
+            <p className="mt-1 text-sm text-gray-500">
+              Animal records and pet owner information.
             </p>
           </div>
 
-          <div className="flex w-full min-w-0 items-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 lg:max-w-xs">
-            <Search size={18} className="shrink-0 text-gray-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search animals or owners..."
-              className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-gray-400"
-            />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex min-w-0 items-center gap-2 rounded-xl border border-gray-200 bg-[#FAFCF9] px-3 py-2.5 sm:w-72">
+              <Search size={17} className="shrink-0 text-gray-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search animals, owners, ID..."
+                className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-gray-400"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-[#FAFCF9] px-3">
+              <Filter size={16} className="text-gray-400" />
+              <select
+                value={speciesFilter}
+                onChange={(event) => setSpeciesFilter(event.target.value)}
+                className="min-w-0 bg-transparent py-2.5 text-sm text-gray-600 outline-none"
+              >
+                <option value="All">All Species</option>
+                <option value="Dog">Dogs</option>
+                <option value="Cat">Cats</option>
+                <option value="Bird">Birds</option>
+                <option value="Cow">Cows</option>
+                <option value="Buffalo">Buffaloes</option>
+                <option value="Goat">Goats</option>
+                <option value="Sheep">Sheep</option>
+                <option value="Horse">Horses</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <button
+              onClick={() => loadData(true)}
+              disabled={refreshing}
+              title="Refresh records"
+              className="flex items-center justify-center rounded-xl border border-gray-200 px-3 py-2.5 text-gray-500 transition hover:bg-gray-50 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={17}
+                className={refreshing ? "animate-spin" : ""}
+              />
+            </button>
           </div>
         </div>
 
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[850px] text-left">
-            <thead className="bg-[#F8FAF7]">
-              <tr className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                <th className="px-5 py-4">Animal</th>
-                <th className="px-5 py-4">Species / Breed</th>
-                <th className="px-5 py-4">Gender</th>
-                <th className="px-5 py-4">Age</th>
-                <th className="px-5 py-4">Pet Owner</th>
-                <th className="px-5 py-4 text-right">Actions</th>
+            <thead className="bg-[#F7FAF7]">
+              <tr className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3">Animal</th>
+                <th className="px-4 py-3">Species / Breed</th>
+                <th className="px-4 py-3">Gender</th>
+                <th className="px-4 py-3">Age</th>
+                <th className="px-4 py-3">Pet Owner</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredAnimals.map((animal) => (
-                <tr
-                  key={animal.id}
-                  className="transition hover:bg-[#F8FAF7]"
-                >
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#EAF2E9] text-[#326849]">
-                        <PawPrint size={19} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[#142D23]">
-                          {animal.name}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-400">
-                          Animal ID: #{animal.id}
-                        </p>
-                      </div>
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="px-5 py-16 text-center">
+                    <RefreshCw
+                      size={22}
+                      className="mx-auto animate-spin text-[#548365]"
+                    />
+                    <p className="mt-3 text-sm text-gray-500">
+                      Loading animal records...
+                    </p>
+                  </td>
+                </tr>
+              ) : filteredAnimals.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="px-5 py-16 text-center">
+                    <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#EFF6EF] text-[#548365]">
+                      <PawPrint size={25} />
                     </div>
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <p className="text-sm font-semibold text-gray-700">
-                      {animal.species}
+                    <p className="mt-3 font-semibold text-[#173D2D]">
+                      No animals found
                     </p>
-                    <p className="mt-1 text-xs text-gray-400">
-                      {animal.breed || "Not specified"}
+                    <p className="mt-1 text-sm text-gray-400">
+                      {search || speciesFilter !== "All"
+                        ? "Try changing your search or filter."
+                        : "Register your first animal to get started."}
                     </p>
                   </td>
+                </tr>
+              ) : (
+                filteredAnimals.map((animal) => (
+                  <tr
+                    key={animal.animalId}
+                    className="transition hover:bg-[#FAFCFA]"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF2E9] text-[#326849]">
+                          <PawPrint size={19} />
+                        </div>
 
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {animal.gender}
-                  </td>
+                        <div>
+                          <p className="text-sm font-semibold text-[#173D2D]">
+                            {animal.name}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-400">
+                            Animal ID: #{animal.animalId}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
 
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <span className="flex items-center gap-2 text-sm text-gray-600">
-                      <Calendar size={15} className="shrink-0 text-[#3D8060]" />
-                      {animal.age || "Not specified"}
-                    </span>
-                  </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <p className="text-sm font-semibold text-gray-700">
+                        {animal.species}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-400">
+                        {animal.breed || "Not specified"}
+                      </p>
+                    </td>
 
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <span className="flex items-center gap-2 text-sm text-gray-600">
-                      <User size={15} className="shrink-0 text-[#3D8060]" />
-                      {animal.owner}
-                    </span>
-                  </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-medium ${animal.gender === "Male"
+                            ? "bg-blue-50 text-blue-700"
+                            : "bg-pink-50 text-pink-700"
+                          }`}
+                      >
+                        {animal.gender}
+                      </span>
+                    </td>
 
-                  <td className="relative px-5 py-4 text-right">
-                    <button
-                      onClick={() =>
-                        setMenuId(menuId === animal.id ? null : animal.id)
-                      }
-                      className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100"
-                    >
-                      <MoreHorizontal size={20} />
-                    </button>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <CalendarDays size={15} className="text-[#548365]" />
+                        {calculateAge(animal.dateOfBirth)}
+                      </div>
+                    </td>
 
-                    {menuId === animal.id && (
-                      <div className="absolute right-10 top-12 z-30 w-48 rounded-xl border border-gray-100 bg-white p-1.5 text-left shadow-xl">
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <User size={15} className="text-[#548365]" />
+                        {animal.owner?.name || "Owner unavailable"}
+                      </div>
+                    </td>
 
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center justify-end gap-1">
                         <button
-                          onClick={() => {
-                            setSelectedAnimal(animal);
-                            setMenuId(null);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          onClick={() => openAnimalDetails(animal)}
+                          title="View details"
+                          className="rounded-lg p-2 text-gray-500 transition hover:bg-blue-50 hover:text-blue-700"
                         >
-                          <Eye size={16} />
-                          View Details
+                          <Eye size={17} />
                         </button>
 
                         <button
                           onClick={() => openEditForm(animal)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-green-50 hover:text-[#24553D]"
+                          title="Edit animal"
+                          className="rounded-lg p-2 text-gray-500 transition hover:bg-green-50 hover:text-[#326849]"
                         >
-                          <Pencil size={16} />
-                          Edit Animal
+                          <Pencil size={17} />
                         </button>
 
                         <button
-                          onClick={() => openTransfer(animal)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-green-50 hover:text-[#24553D]"
+                          onClick={() => setDeleteAnimal(animal)}
+                          title="Delete animal"
+                          className="rounded-lg p-2 text-gray-500 transition hover:bg-red-50 hover:text-red-600"
                         >
-                          <ArrowRightLeft size={16} />
-                          Transfer Owner
+                          <Trash2 size={17} />
                         </button>
-
                       </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-
-              {filteredAnimals.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="px-5 py-12 text-center text-sm text-gray-500">
-                    No animals found.
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
 
-        <div className="border-t border-gray-100 px-4 py-4 sm:px-5">
+        <div className="flex flex-col gap-2 border-t border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-gray-400">
-            Showing {filteredAnimals.length} of {animals.length} animals.
+            Showing {filteredAnimals.length} of {animals.length} animals
+          </p>
+          <p className="text-xs text-gray-400">
+            {owners.length} registered pet owners
           </p>
         </div>
-
       </section>
 
-      {/* Add / Edit Animal Modal */}
+      {/* Add / Edit Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 backdrop-blur-sm sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 backdrop-blur-sm sm:p-5">
           <div className="my-auto flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:rounded-3xl">
-
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
-              <div className="min-w-0">
-                <h2 className="text-lg font-bold text-[#142D23] sm:text-xl">
-                  {editingId !== null ? "Edit Animal" : "Register New Animal"}
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-4 py-4 sm:px-5">
+              <div>
+                <h2 className="text-xl font-bold text-[#173D2D]">
+                  {editingAnimal ? "Edit Animal" : "Register New Animal"}
                 </h2>
-                <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                  {editingId !== null
-                    ? "Update the animal's information below."
-                    : "Enter the animal's details below."}
+                <p className="mt-1 text-xs text-gray-500">
+                  {editingAnimal
+                    ? `Update details for ${editingAnimal.name}.`
+                    : "Enter the animal's registration details."}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={closeForm}
-                className="shrink-0 rounded-xl p-2 text-gray-500 transition hover:bg-gray-100"
+                className="rounded-xl p-2 text-gray-500 transition hover:bg-gray-100"
               >
                 <X size={20} />
               </button>
@@ -459,21 +633,29 @@ function Animals() {
 
             <form
               onSubmit={handleSubmit}
-              className="min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8"
+              className="min-h-0 overflow-y-auto p-4 sm:p-5"
             >
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:gap-6">
+              <div className="mb-4 rounded-xl bg-[#F3F8F2] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#548365]">
+                  Animal Information
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Fields marked with * are required.
+                </p>
+              </div>
 
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     Animal Name *
                   </label>
                   <input
-                    type="text"
                     name="name"
-                    required
                     value={formData.name}
                     onChange={handleChange}
-                    placeholder="Enter animal name"
+                    required
+                    minLength={2}
+                    placeholder="e.g. Max"
                     className={inputClass}
                   />
                 </div>
@@ -484,21 +666,27 @@ function Animals() {
                   </label>
                   <select
                     name="species"
-                    required
                     value={formData.species}
                     onChange={handleChange}
+                    required
                     className={inputClass}
                   >
                     <option value="">Select species</option>
-                    <option value="Dog">Dog</option>
-                    <option value="Cat">Cat</option>
-                    <option value="Bird">Bird</option>
-                    <option value="Cow">Cow</option>
-                    <option value="Buffalo">Buffalo</option>
-                    <option value="Goat">Goat</option>
-                    <option value="Sheep">Sheep</option>
-                    <option value="Horse">Horse</option>
-                    <option value="Other">Other</option>
+                    {[
+                      "Dog",
+                      "Cat",
+                      "Bird",
+                      "Cow",
+                      "Buffalo",
+                      "Goat",
+                      "Sheep",
+                      "Horse",
+                      "Other",
+                    ].map((species) => (
+                      <option key={species} value={species}>
+                        {species}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -507,7 +695,6 @@ function Animals() {
                     Breed
                   </label>
                   <input
-                    type="text"
                     name="breed"
                     value={formData.breed}
                     onChange={handleChange}
@@ -522,9 +709,9 @@ function Animals() {
                   </label>
                   <select
                     name="gender"
-                    required
                     value={formData.gender}
                     onChange={handleChange}
+                    required
                     className={inputClass}
                   >
                     <option value="">Select gender</option>
@@ -535,14 +722,43 @@ function Animals() {
 
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Age
+                    Date of Birth
                   </label>
                   <input
-                    type="text"
-                    name="age"
-                    value={formData.age}
+                    type="date"
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
                     onChange={handleChange}
-                    placeholder="e.g. 2 Years"
+                    max={new Date().toISOString().slice(0, 10)}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Weight (kg)
+                  </label>
+                  <input
+                    type="number"
+                    name="weight"
+                    value={formData.weight}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.1"
+                    placeholder="e.g. 12.5"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Color
+                  </label>
+                  <input
+                    name="color"
+                    value={formData.color}
+                    onChange={handleChange}
+                    placeholder="e.g. Brown"
                     className={inputClass}
                   />
                 </div>
@@ -551,39 +767,73 @@ function Animals() {
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     Pet Owner *
                   </label>
-                  <select
-                    name="owner"
-                    required
-                    value={formData.owner}
-                    onChange={handleChange}
-                    className={inputClass}
-                  >
-                    <option value="">Select pet owner</option>
-                    {owners.map((owner) => (
-                      <option key={owner} value={owner}>
-                        {owner}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
+                  {editingAnimal ? (
+                    <div className={`${inputClass} flex items-center gap-2`}>
+                      <User size={16} className="text-[#548365]" />
+                      <span className="text-gray-600">
+                        {editingAnimal.owner?.name || "Owner unavailable"}
+                      </span>
+                    </div>
+                  ) : (
+                    <select
+                      name="owner"
+                      value={formData.owner}
+                      onChange={handleChange}
+                      required
+                      className={inputClass}
+                    >
+                      <option value="">Select registered owner</option>
+                      {owners.map((owner) => (
+                        <option key={owner.ownerId} value={owner.ownerId}>
+                          {owner.name} â€” #{owner.ownerId}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  {!editingAnimal && owners.length === 0 && (
+                    <p className="mt-2 text-xs text-red-600">
+                      No registered owners found. Register a pet owner first.
+                    </p>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-6 flex flex-col-reverse gap-2 border-t border-gray-100 pt-5 sm:mt-8 sm:flex-row sm:justify-end sm:gap-3">
+              {formError && (
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle size={17} className="mt-0.5 shrink-0" />
+                  {formError}
+                </div>
+              )}
+
+              <div className="mt-5 flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="w-full rounded-xl border border-gray-200 px-6 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 sm:w-auto"
+                  disabled={saving}
+                  className="rounded-xl border border-gray-200 px-6 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#244B35] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#326849] sm:w-auto"
+                  disabled={saving || (!editingAnimal && owners.length === 0)}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#244B35] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#326849] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {editingId !== null ? <Save size={17} /> : <Plus size={17} />}
-                  {editingId !== null ? "Save Changes" : "Register Animal"}
+                  {saving ? (
+                    <RefreshCw size={17} className="animate-spin" />
+                  ) : editingAnimal ? (
+                    <Save size={17} />
+                  ) : (
+                    <Plus size={17} />
+                  )}
+                  {saving
+                    ? "Saving..."
+                    : editingAnimal
+                      ? "Save Changes"
+                      : "Register Animal"}
                 </button>
               </div>
             </form>
@@ -591,154 +841,246 @@ function Animals() {
         </div>
       )}
 
-      {/* Transfer Owner Modal */}
-      {transferAnimal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 backdrop-blur-sm sm:p-4">
-          <div className="my-auto max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
-
-            <div className="sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white p-4 sm:p-5">
-              <div className="min-w-0">
-                <h2 className="text-lg font-bold text-[#142D23]">
-                  Transfer Animal
-                </h2>
-                <p className="mt-1 text-xs text-gray-500">
-                  Change the registered owner.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setTransferAnimal(null)}
-                className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleTransfer} className="space-y-5 p-4 sm:p-5">
-
-              <div className="rounded-xl bg-[#F5F8F4] p-4">
-                <p className="text-xs text-gray-500">Animal</p>
-                <p className="mt-1 font-semibold text-[#173D2D]">
-                  {transferAnimal.name}
-                </p>
-                <p className="mt-2 text-xs text-gray-500">
-                  Current owner: {transferAnimal.owner}
-                </p>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Select New Owner
-                </label>
-
-                <select
-                  value={newOwner}
-                  onChange={(e) => {
-                    setNewOwner(e.target.value);
-                    setTransferError("");
-                  }}
-                  className={inputClass}
-                >
-                  <option value="">Choose an owner</option>
-                  {owners.map((owner) => (
-                    <option key={owner} value={owner}>
-                      {owner}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {transferError && (
-                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
-                  {transferError}
-                </p>
-              )}
-
-              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setTransferAnimal(null)}
-                  className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#244B35] py-3 text-sm font-semibold text-white hover:bg-[#326849]"
-                >
-                  <ArrowRightLeft size={16} />
-                  Transfer
-                </button>
-              </div>
-
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Animal Details Modal */}
+      {/* Details Modal */}
       {selectedAnimal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 backdrop-blur-sm sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 backdrop-blur-sm">
           <div className="my-auto max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
-
-            <div className="sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white p-4 sm:p-5">
-              <h2 className="text-lg font-bold text-[#142D23]">
-                Animal Details
-              </h2>
+            <div className="flex items-center justify-between border-b border-gray-100 p-5">
+              <div>
+                <h2 className="text-lg font-bold text-[#173D2D]">
+                  Animal Profile
+                </h2>
+                <p className="mt-1 text-xs text-gray-400">
+                  Registration details
+                </p>
+              </div>
 
               <button
                 onClick={() => setSelectedAnimal(null)}
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"
+                className="rounded-xl p-2 text-gray-500 hover:bg-gray-100"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="space-y-4 p-4 sm:p-6">
-              <div className="flex flex-col items-center text-center">
-                <div className="flex size-16 items-center justify-center rounded-full bg-[#EAF2E9] text-[#326849]">
+            <div className="p-4 sm:p-5">
+              <div className="flex flex-col items-center rounded-2xl bg-gradient-to-br from-[#F0F7EF] to-white p-6">
+                <div className="flex size-16 items-center justify-center rounded-2xl bg-[#DDEBDD] text-[#326849]">
                   <PawPrint size={30} />
                 </div>
+
                 <h3 className="mt-3 text-xl font-bold text-[#173D2D]">
                   {selectedAnimal.name}
                 </h3>
-                <p className="text-xs text-gray-400">
-                  Animal ID: #{selectedAnimal.id}
-                </p>
+
+                <span className="mt-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#548365]">
+                  Animal ID: #{selectedAnimal.animalId}
+                </span>
               </div>
 
-              {[
-                ["Species", selectedAnimal.species],
-                ["Breed", selectedAnimal.breed || "Not specified"],
-                ["Gender", selectedAnimal.gender],
-                ["Age", selectedAnimal.age || "Not specified"],
-                ["Pet Owner", selectedAnimal.owner],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3"
-                >
-                  <span className="shrink-0 text-sm text-gray-500">
-                    {label}
-                  </span>
-                  <span className="break-words text-right text-sm font-semibold text-gray-700">
-                    {value}
+              <div className="mt-3 space-y-4">
+                {[
+                  ["Species", selectedAnimal.species, PawPrint],
+                  ["Breed", selectedAnimal.breed || "Not specified", Heart],
+                  ["Gender", selectedAnimal.gender, User],
+                  [
+                    "Date of Birth",
+                    formatDate(selectedAnimal.dateOfBirth),
+                    CalendarDays,
+                  ],
+                  [
+                    "Age",
+                    calculateAge(selectedAnimal.dateOfBirth),
+                    CalendarDays,
+                  ],
+                  [
+                    "Weight",
+                    selectedAnimal.weight
+                      ? `${selectedAnimal.weight} kg`
+                      : "Not specified",
+                    Weight,
+                  ],
+                  ["Color", selectedAnimal.color || "Not specified", Palette],
+                  [
+                    "Pet Owner",
+                    selectedAnimal.owner?.name || "Owner unavailable",
+                    User,
+                  ],
+                  [
+                    "Owner Phone",
+                    selectedAnimal.owner?.phone || "Not available",
+                    User,
+                  ],
+                ].map(([label, value, Icon]) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3"
+                  >
+                    <span className="flex items-center gap-2 text-sm text-gray-500">
+                      <Icon size={15} className="text-[#548365]" />
+                      {label}
+                    </span>
+
+                    <span className="break-words text-right text-sm font-semibold text-gray-700">
+                      {value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+                             {/* Medical History */}
+              <div className="mt-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-base font-bold text-[#173D2D]">
+                      Medical History
+                    </h3>
+                    <p className="mt-1 text-xs text-gray-400">
+                      Previous veterinary visits and treatments
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-[#EAF3E9] px-3 py-1 text-xs font-semibold text-[#326849]">
+                    {medicalHistory.length} Visits
                   </span>
                 </div>
-              ))}
 
-              <button
-                onClick={() => setSelectedAnimal(null)}
-                className="w-full rounded-xl bg-[#244B35] py-3 text-sm font-semibold text-white hover:bg-[#326849]"
-              >
-                Close
-              </button>
+                {historyLoading ? (
+                  <div className="flex items-center justify-center gap-2 rounded-xl border border-gray-100 bg-[#FAFCF9] p-6 text-sm text-gray-500">
+                    <RefreshCw size={17} className="animate-spin text-[#548365]" />
+                    Loading medical history...
+                  </div>
+                ) : historyError ? (
+                  <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600">
+                    {historyError}
+                  </div>
+                ) : medicalHistory.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-gray-200 bg-[#FAFCF9] px-4 py-7 text-center">
+                    <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-[#EAF3E9] text-[#548365]">
+                      <Heart size={21} />
+                    </div>
+
+                    <p className="mt-3 text-sm font-semibold text-gray-700">
+                      No Medical Records Yet
+                    </p>
+
+                    <p className="mt-1 text-xs text-gray-400">
+                      Medical visits for this animal will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {medicalHistory.map((visit) => (
+                      <div
+                        key={visit._id || visit.visitId}
+                        className="rounded-xl border border-gray-100 bg-[#FAFCF9] p-4"
+                      >
+                        <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                          <div className="flex items-center gap-2">
+                            <CalendarDays
+                              size={16}
+                              className="text-[#548365]"
+                            />
+                            <span className="text-sm font-bold text-[#244B35]">
+                              {formatDate(visit.visitDate)}
+                            </span>
+                          </div>
+
+                          <span className="rounded-full bg-[#EAF3E9] px-2.5 py-1 text-[10px] font-semibold text-[#326849]">
+                            Visit #{visit.visitId || "—"}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 space-y-3">
+                          {[
+                            ["Symptoms", visit.symptoms],
+                            ["Diagnosis", visit.diagnosis],
+                            ["Treatment", visit.treatment],
+                            [
+                              "Veterinarian",
+                              typeof visit.veterinarian === "object"
+                                ? visit.veterinarian?.name
+                                : visit.veterinarian,
+                            ],
+                            ["Follow-up Date", formatDate(visit.followUpDate)],
+                          ].map(([label, value]) => (
+                            <div
+                              key={label}
+                              className="flex flex-col gap-1"
+                            >
+                              <span className="text-xs font-semibold text-gray-400">
+                                {label}
+                              </span>
+
+                              <span className="break-words text-sm text-gray-700">
+                                {value || "Not recorded"}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="mt-6 flex gap-2">
+                <button
+                  onClick={() => openEditForm(selectedAnimal)}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#244B35] py-3 text-sm font-semibold text-white transition hover:bg-[#326849]"
+                >
+                  <Pencil size={16} />
+                  Edit Animal
+                </button>
+
+                <button
+                  onClick={() => setSelectedAnimal(null)}
+                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
+      {/* Delete Confirmation */}
+      {deleteAnimal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102F23]/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <Trash2 size={23} />
+            </div>
+
+            <h2 className="mt-3 text-center text-lg font-bold text-[#173D2D]">
+              Delete Animal?
+            </h2>
+
+            <p className="mt-2 text-center text-sm leading-6 text-gray-500">
+              Are you sure you want to delete{" "}
+              <strong className="text-gray-700">{deleteAnimal.name}</strong>?
+              This action cannot be undone.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                onClick={() => setDeleteAnimal(null)}
+                disabled={deleting}
+                className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

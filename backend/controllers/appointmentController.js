@@ -276,8 +276,154 @@ const deleteAppointment = async (req, res) => {
     });
   }
 };
+
+// Smart Appointment: Create Owner + Animal + Appointment
+const createSmartAppointment = async (req, res) => {
+  try {
+    const {
+      ownerMode,
+      owner,
+      animalMode,
+      animal,
+      veterinarian,
+      appointmentDate,
+      reason,
+      notes
+    } = req.body;
+
+    const parsedDate = new Date(appointmentDate);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid appointment date"
+      });
+    }
+
+    // STEP 1: Find or create owner
+    let ownerRecord;
+
+    if (ownerMode === "existing") {
+      ownerRecord = await Owner.findOne({
+        ownerId: Number(owner.ownerId)
+      });
+
+      if (!ownerRecord) {
+        return res.status(404).json({
+          success: false,
+          message: "Selected owner not found"
+        });
+      }
+    } else {
+      const phone = String(owner.phone).trim();
+
+      ownerRecord = await Owner.findOne({ phone });
+
+      if (!ownerRecord) {
+        const ownerCounter = await Counter.findOneAndUpdate(
+          { name: "ownerId" },
+          { $inc: { sequence: 1 } },
+          {
+            new: true,
+            upsert: true,
+            setDefaultsOnInsert: true
+          }
+        );
+
+        ownerRecord = await Owner.create({
+          ownerId: ownerCounter.sequence,
+          name: owner.name,
+          phone,
+          alternatePhone: owner.alternatePhone || "",
+          address: owner.address || "",
+          city: owner.city || ""
+        });
+      }
+    }
+
+    // STEP 2: Find or create animal
+    let animalRecord;
+
+    if (animalMode === "existing") {
+      animalRecord = await Animal.findOne({
+        animalId: Number(animal.animalId),
+        owner: ownerRecord._id
+      });
+
+      if (!animalRecord) {
+        return res.status(404).json({
+          success: false,
+          message: "Selected animal does not belong to this owner"
+        });
+      }
+    } else {
+      const animalCounter = await Counter.findOneAndUpdate(
+        { name: "animalId" },
+        { $inc: { sequence: 1 } },
+        {
+          new: true,
+          upsert: true,
+          setDefaultsOnInsert: true
+        }
+      );
+
+      animalRecord = await Animal.create({
+        animalId: animalCounter.sequence,
+        name: animal.name,
+        species: animal.species,
+        breed: animal.breed || "Unknown",
+        gender: animal.gender,
+        dateOfBirth: animal.dateOfBirth || undefined,
+        color: animal.color || "",
+        weight: animal.weight ?? 0,
+        owner: ownerRecord._id
+      });
+    }
+
+    // STEP 3: Create appointment
+    const appointmentCounter = await Counter.findOneAndUpdate(
+      { name: "appointmentId" },
+      { $inc: { sequence: 1 } },
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true
+      }
+    );
+
+    const appointment = await Appointment.create({
+      appointmentId: appointmentCounter.sequence,
+      owner: ownerRecord._id,
+      animal: animalRecord._id,
+      veterinarian,
+      appointmentDate: parsedDate,
+      reason,
+      notes: notes || ""
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Appointment and registration completed successfully",
+      data: {
+        appointment,
+        owner: ownerRecord,
+        animal: animalRecord
+      }
+    });
+
+  } catch (error) {
+    console.error("Smart Appointment Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Internal server error"
+    });
+  }
+};
+
 module.exports = {
   createAppointment,
+  createSmartAppointment,
   getAllAppointments,
   getAppointmentById,
   updateAppointment,

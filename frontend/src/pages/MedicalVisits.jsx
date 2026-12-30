@@ -1,120 +1,189 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Stethoscope,
   Search,
   Plus,
   CalendarDays,
-  CheckCircle2,
-  Clock3,
   ClipboardList,
   PawPrint,
-  UserRound,
   X,
-  MoreHorizontal,
   Eye,
   Pencil,
   Trash2,
   AlertTriangle,
   Save,
+  RefreshCw,
+  Thermometer,
+  Weight,
+  Clock3,
+  CheckCircle2,
+  Activity,
+  FileText,
+  ChevronRight,
+  ShieldCheck,
+  ArrowUpRight,
+  UserRound,
+  Phone,
+  MapPin,
+  LoaderCircle,
 } from "lucide-react";
-
-const initialVisits = [
-  {
-    id: 1,
-    pet: "Max",
-    owner: "Ahmed Khan",
-    doctor: "Dr. Ali",
-    date: "2026-12-25",
-    diagnosis: "Skin Infection",
-    treatment: "Medication prescribed",
-    status: "In Progress",
-  },
-  {
-    id: 2,
-    pet: "Luna",
-    owner: "Sara Malik",
-    doctor: "Dr. Hassan",
-    date: "2026-12-24",
-    diagnosis: "Routine Vaccination",
-    treatment: "Vaccination completed",
-    status: "Completed",
-  },
-  {
-    id: 3,
-    pet: "Rocky",
-    owner: "Usman Ali",
-    doctor: "Dr. Ali",
-    date: "2026-12-23",
-    diagnosis: "Digestive Problem",
-    treatment: "Under observation",
-    status: "In Progress",
-  },
-  {
-    id: 4,
-    pet: "Coco",
-    owner: "Ayesha Noor",
-    doctor: "Dr. Sara",
-    date: "2026-12-22",
-    diagnosis: "General Checkup",
-    treatment: "Routine examination",
-    status: "Completed",
-  },
-];
+import api from "../api/axios";
 
 const emptyForm = {
-  pet: "",
+  animal: "",
   owner: "",
-  doctor: "",
-  date: "2026-12-26",
+  veterinarian: "",
+  visitDate: new Date().toLocaleDateString("en-CA"),
+  symptoms: "",
   diagnosis: "",
   treatment: "",
-  status: "In Progress",
+  temperature: "",
+  weight: "",
+  notes: "",
+  followUpDate: "",
 };
 
-function formatDate(date) {
+const inputClass =
+  "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 hover:border-gray-300 focus:border-[#3D8060] focus:ring-4 focus:ring-[#3D8060]/10";
+
+const actionButton =
+  "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition duration-200 hover:-translate-y-0.5";
+
+const getDateInput = (date) => {
+  if (!date) return "";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+};
+
+const formatDate = (date) => {
   if (!date) return "-";
 
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "-";
+
+  return parsed.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
-}
+};
 
 function MedicalVisits() {
-  const [visits, setVisits] = useState(initialVisits);
+  const [visits, setVisits] = useState([]);
+  const [animals, setAnimals] = useState([]);
+  const [owners, setOwners] = useState([]);
+
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const [showModal, setShowModal] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
   const [selectedVisit, setSelectedVisit] = useState(null);
   const [editingId, setEditingId] = useState(null);
-  const [openMenu, setOpenMenu] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
+
+  const getErrorMessage = (err) =>
+    err.response?.data?.message ||
+    err.response?.data?.errors?.[0]?.message ||
+    err.message ||
+    "Something went wrong. Please try again.";
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [visitResponse, animalResponse, ownerResponse] =
+        await Promise.all([
+          api.get("/visits"),
+          api.get("/animals"),
+          api.get("/owners"),
+        ]);
+
+      setVisits(visitResponse.data?.data || []);
+      setAnimals(animalResponse.data?.data || []);
+      setOwners(ownerResponse.data?.data || []);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const getAnimal = (animalId) =>
+    animals.find(
+      (animal) => Number(animal.animalId) === Number(animalId)
+    );
+
+  const getOwnerForAnimal = (animal) => {
+    if (!animal) return null;
+
+    if (animal.owner && typeof animal.owner === "object") {
+      return animal.owner;
+    }
+
+    return owners.find(
+      (owner) => String(owner._id) === String(animal.owner)
+    );
+  };
+
+  const getVisitOwner = (visit) =>
+    visit.owner?.name || "Unknown owner";
+
+  const getVisitAnimal = (visit) =>
+    visit.animal?.name || visit.animal?.species || "Unknown patient";
 
   const totalVisits = visits.length;
 
-  const completedVisits = visits.filter(
-    (visit) => visit.status === "Completed"
-  ).length;
+  const thisMonthVisits = visits.filter((visit) => {
+    const date = new Date(visit.visitDate);
+    const now = new Date();
 
-  const inProgressVisits = visits.filter(
-    (visit) => visit.status === "In Progress"
-  ).length;
+    return (
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear()
+    );
+  }).length;
+
+  const upcomingFollowUps = visits.filter((visit) => {
+    if (!visit.followUpDate) return false;
+
+    const date = new Date(visit.followUpDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return date >= today;
+  }).length;
 
   const filteredVisits = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
     return visits.filter((visit) =>
       [
-        visit.pet,
-        visit.owner,
-        visit.doctor,
+        visit.visitId,
+        visit.animal?.name,
+        visit.animal?.species,
+        visit.owner?.name,
+        visit.veterinarian,
         visit.diagnosis,
-        visit.status,
+        visit.symptoms,
+        visit.treatment,
       ]
         .join(" ")
         .toLowerCase()
-        .includes(search.toLowerCase())
+        .includes(term)
     );
   }, [visits, search]);
 
@@ -122,335 +191,531 @@ function MedicalVisits() {
     setEditingId(null);
     setFormData({
       ...emptyForm,
-      date: new Date().toISOString().split("T")[0],
+      visitDate: new Date().toLocaleDateString("en-CA"),
     });
+    setError("");
     setShowModal(true);
   };
 
   const openEditModal = (visit) => {
-    setEditingId(visit.id);
+    setEditingId(visit.visitId);
+
     setFormData({
-      pet: visit.pet,
-      owner: visit.owner,
-      doctor: visit.doctor,
-      date: visit.date,
-      diagnosis: visit.diagnosis,
-      treatment: visit.treatment,
-      status: visit.status,
+      animal: String(visit.animal?.animalId || ""),
+      owner: String(visit.owner?.ownerId || ""),
+      veterinarian: visit.veterinarian || "",
+      visitDate: getDateInput(visit.visitDate),
+      symptoms: visit.symptoms || "",
+      diagnosis: visit.diagnosis || "",
+      treatment: visit.treatment || "",
+      temperature:
+        visit.temperature && visit.temperature !== 0
+          ? String(visit.temperature)
+          : "",
+      weight:
+        visit.weight && visit.weight !== 0
+          ? String(visit.weight)
+          : "",
+      notes: visit.notes || "",
+      followUpDate: getDateInput(visit.followUpDate),
     });
+
+    setError("");
     setShowModal(true);
-    setOpenMenu(null);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleAnimalChange = (animalId) => {
+    const animal = getAnimal(animalId);
+    const owner = getOwnerForAnimal(animal);
 
-    if (editingId !== null) {
-      setVisits((prev) =>
-        prev.map((visit) =>
-          visit.id === editingId
-            ? { ...visit, ...formData }
-            : visit
-        )
-      );
-    } else {
-      setVisits((prev) => [
-        {
-          id: Date.now(),
-          ...formData,
-        },
-        ...prev,
-      ]);
+    setFormData((prev) => ({
+      ...prev,
+      animal: animalId,
+      owner: owner?.ownerId ? String(owner.ownerId) : "",
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (!editingId && (!formData.animal || !formData.owner)) {
+      setError("Please select a patient with a registered owner.");
+      return;
     }
 
-    setShowModal(false);
-    setEditingId(null);
-    setFormData(emptyForm);
+    const payload = {
+      veterinarian: formData.veterinarian.trim(),
+      visitDate: formData.visitDate,
+      symptoms: formData.symptoms.trim(),
+      diagnosis: formData.diagnosis.trim(),
+      treatment: formData.treatment.trim(),
+      temperature:
+        formData.temperature === "" ? 0 : Number(formData.temperature),
+      weight: formData.weight === "" ? 0 : Number(formData.weight),
+      notes: formData.notes.trim(),
+      followUpDate: formData.followUpDate || "",
+    };
+
+    if (!editingId) {
+      payload.owner = Number(formData.owner);
+      payload.animal = Number(formData.animal);
+    }
+
+    try {
+      setSaving(true);
+
+      if (editingId) {
+        await api.put(`/visits/${editingId}`, payload);
+        setSuccess("");
+      } else {
+        await api.post("/visits", payload);
+        setSuccess("");
+      }
+
+      setShowModal(false);
+      setEditingId(null);
+      setFormData(emptyForm);
+
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const openViewModal = (visit) => {
-    setSelectedVisit(visit);
-    setShowDetails(true);
-    setOpenMenu(null);
+  const openViewModal = async (visit) => {
+    setError("");
+
+    try {
+      const response = await api.get(`/visits/${visit.visitId}`);
+      setSelectedVisit(response.data.data);
+      setShowDetails(true);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
   };
 
   const openDeleteModal = (visit) => {
     setSelectedVisit(visit);
     setShowDeleteModal(true);
-    setOpenMenu(null);
   };
 
-  const handleDelete = () => {
-    setVisits((prev) =>
-      prev.filter((visit) => visit.id !== selectedVisit.id)
-    );
-    setShowDeleteModal(false);
-    setSelectedVisit(null);
+  const handleDelete = async () => {
+    if (!selectedVisit) return;
+
+    try {
+      setSaving(true);
+      setError("");
+
+      await api.delete(`/visits/${selectedVisit.visitId}`);
+
+      setVisits((prev) =>
+        prev.filter(
+          (visit) => visit.visitId !== selectedVisit.visitId
+        )
+      );
+
+      setShowDeleteModal(false);
+      setSelectedVisit(null);
+      setSuccess("");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleStatus = (visit) => {
-    setVisits((prev) =>
-      prev.map((item) =>
-        item.id === visit.id
-          ? {
-              ...item,
-              status:
-                item.status === "Completed"
-                  ? "In Progress"
-                  : "Completed",
-            }
-          : item
-      )
-    );
-    setOpenMenu(null);
+  const closeModal = () => {
+    if (saving) return;
+
+    setShowModal(false);
+    setEditingId(null);
+    setFormData(emptyForm);
+    setError("");
   };
 
-  const inputClass =
-    "w-full min-w-0 rounded-xl border border-gray-200 px-3 sm:px-4 py-3 text-sm outline-none transition focus:border-[#3D8060] focus:ring-2 focus:ring-[#3D8060]/10";
+  const statCards = [
+    {
+      label: "Total Visits",
+      value: totalVisits,
+      description: "All clinical records",
+      icon: ClipboardList,
+      iconBg: "bg-[#E7F1E9]",
+      iconColor: "text-[#34724F]",
+      accent: "from-[#EAF4EC] to-white",
+    },
+    {
+      label: "This Month",
+      value: thisMonthVisits,
+      description: "Visits recorded this month",
+      icon: CalendarDays,
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+      accent: "from-blue-50 to-white",
+    },
+    {
+      label: "Follow-ups",
+      value: upcomingFollowUps,
+      description: "Upcoming follow-up visits",
+      icon: Clock3,
+      iconBg: "bg-amber-50",
+      iconColor: "text-amber-600",
+      accent: "from-amber-50 to-white",
+    },
+  ];
 
   return (
-    <div className="min-w-0 space-y-5 sm:space-y-6">
+    <div className="min-w-0 space-y-4 pb-8">
 
-      {/* Page Heading */}
-      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-gray-400">
-            <span>Clinic Workspace</span>
-            <span>/</span>
-            <span>Medical Visits</span>
+      {/* Page Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#E3EDE4] bg-gradient-to-r from-white via-[#FAFCF9] to-[#EDF5EE] p-4 sm:p-5">
+        <div className="absolute -right-12 -top-16 h-52 w-52 rounded-full bg-[#DCEBDD]/50 blur-3xl" />
+        <div className="absolute -bottom-20 right-32 h-40 w-40 rounded-full bg-[#C7DDCB]/30 blur-3xl" />
+
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#4B8060]">
+              <span>Clinic Management</span>
+              <ChevronRight size={13} />
+              <span className="text-[#173D2D]">Medical Visits</span>
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight text-[#173D2D] sm:text-3xl">
+              Medical Visits
+            </h1>
+
+            <p className="mt-2 max-w-lg text-sm leading-6 text-gray-500">
+              Manage patient consultations, clinical findings and treatment
+              records from one place.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D9E9DC] bg-white/80 px-3 py-1.5 text-xs font-medium text-[#34724F]">
+                <ShieldCheck size={13} />
+                Clinical Records
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500">
+                <Stethoscope size={13} />
+                {loading ? "Loading..." : `${totalVisits} registered visits`}
+              </span>
+            </div>
           </div>
 
-          <h1 className="mt-2 text-xl sm:text-2xl font-bold text-[#173D2D]">
-            Medical Visits
-          </h1>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-[#BCD3C0] hover:bg-[#F7FAF7] disabled:opacity-60"
+            >
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
 
-          <p className="mt-1 text-xs sm:text-sm text-gray-500">
-            Manage patient consultations and medical records.
-          </p>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#173D2D]/15 transition hover:-translate-y-0.5 hover:bg-[#24553D] hover:shadow-xl sm:flex-none"
+            >
+              <Plus size={18} />
+              New Medical Visit
+            </button>
+          </div>
         </div>
-
-        <button
-          onClick={openAddModal}
-          className="flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-4 sm:px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#24543D]"
-        >
-          <Plus size={18} />
-          New Medical Visit
-        </button>
       </div>
+
+      {/* Notifications */}
+      {error && !showModal && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+          <div className="flex items-start gap-2">
+            <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+            <p>{error}</p>
+          </div>
+          <button
+            onClick={() => setError("")}
+            className="shrink-0 rounded-lg p-1 hover:bg-red-100"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {success && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-700">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={17} />
+            <span>{success}</span>
+          </div>
+          <button
+            onClick={() => setSuccess("")}
+            className="rounded-lg p-1 hover:bg-green-100"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 min-[500px]:grid-cols-2 xl:grid-cols-3">
+        {statCards.map((card) => {
+          const Icon = card.icon;
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium text-gray-500">Total Visits</p>
-              <h3 className="mt-1 text-2xl font-bold text-gray-800">
-                {totalVisits}
-              </h3>
-            </div>
-            <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
-              <ClipboardList size={19} />
-            </div>
-          </div>
-        </div>
+          return (
+            <div
+              key={card.label}
+              className={`group relative overflow-hidden rounded-2xl border border-gray-100 bg-gradient-to-br ${card.accent} p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg`}
+            >
+              <div className="absolute -right-7 -top-7 h-24 w-24 rounded-full bg-white/60 transition duration-300 group-hover:scale-125" />
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium text-gray-500">Completed</p>
-              <h3 className="mt-1 text-2xl font-bold text-gray-800">
-                {completedVisits}
-              </h3>
-            </div>
-            <div className="rounded-lg bg-green-50 p-2 text-green-600">
-              <CheckCircle2 size={19} />
-            </div>
-          </div>
-        </div>
+              <div className="relative flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">
+                    {card.label}
+                  </p>
 
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium text-gray-500">In Progress</p>
-              <h3 className="mt-1 text-2xl font-bold text-gray-800">
-                {inProgressVisits}
-              </h3>
-            </div>
-            <div className="rounded-lg bg-amber-50 p-2 text-amber-600">
-              <Clock3 size={19} />
-            </div>
-          </div>
-        </div>
+                  <h3 className="mt-3 text-3xl font-bold tracking-tight text-[#173D2D]">
+                    {loading ? "..." : card.value}
+                  </h3>
 
+                  <p className="mt-2 text-xs text-gray-400">
+                    {card.description}
+                  </p>
+                </div>
+
+                <div
+                  className={`rounded-2xl p-3 ${card.iconBg} ${card.iconColor}`}
+                >
+                  <Icon size={22} />
+                </div>
+              </div>
+
+              <div className="relative mt-4 flex items-center justify-between border-t border-gray-200/70 pt-3">
+                <span className="text-[11px] font-medium text-gray-400">
+                  Medical overview
+                </span>
+                <ArrowUpRight size={15} className="text-[#6A9A77]" />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Visits Table */}
-      <div className="min-w-0 overflow-hidden rounded-xl sm:rounded-2xl border border-gray-100 bg-white shadow-sm">
+      {/* Directory */}
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
 
-        <div className="flex min-w-0 flex-col justify-between gap-3 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center">
-          <div className="min-w-0">
-            <h2 className="font-bold text-gray-800">
-              Patient Visit Records
-            </h2>
-            <p className="mt-1 text-xs text-gray-400">
-              View and manage medical consultation history.
-            </p>
-          </div>
+        {/* Directory Header */}
+        <div className="border-b border-gray-100 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="rounded-xl bg-[#EAF3EB] p-2 text-[#34724F]">
+                  <Stethoscope size={19} />
+                </div>
 
-          <div className="relative w-full lg:w-72">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              placeholder="Search medical visits..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#3D8060] focus:ring-2 focus:ring-[#3D8060]/10"
-            />
+                <div>
+                  <h2 className="text-lg font-bold text-[#173D2D]">
+                    Patient Visit Records
+                  </h2>
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    Complete list of clinical consultation records
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative w-full xl:max-w-sm">
+              <Search
+                size={17}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+
+              <input
+                type="text"
+                placeholder="Search patient, owner or diagnosis..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={inputClass + " py-3 pl-10"}
+              />
+
+              {search && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 hover:bg-gray-100"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Horizontal scrolling table on smaller screens */}
+        {/* Table */}
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
-            <thead className="bg-gray-50">
-              <tr className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                <th className="whitespace-nowrap px-5 py-4">Patient</th>
-                <th className="whitespace-nowrap px-5 py-4">Pet Owner</th>
-                <th className="whitespace-nowrap px-5 py-4">Veterinarian</th>
-                <th className="whitespace-nowrap px-5 py-4">Visit Date</th>
-                <th className="whitespace-nowrap px-5 py-4">Diagnosis</th>
-                <th className="whitespace-nowrap px-5 py-4">Status</th>
-                <th className="whitespace-nowrap px-5 py-4 text-right">Actions</th>
+          <table className="w-full min-w-[950px] text-left">
+            <thead className="bg-[#F7F9F6]">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                <th className="px-6 py-4">Patient Information</th>
+                <th className="px-6 py-4">Pet Owner</th>
+                <th className="px-6 py-4">Veterinarian</th>
+                <th className="px-6 py-4">Visit Date</th>
+                <th className="px-6 py-4">Diagnosis</th>
+                <th className="px-6 py-4">Follow-up</th>
+                <th className="px-6 py-4 text-center">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredVisits.map((visit) => (
-                <tr
-                  key={visit.id}
-                  className="transition hover:bg-gray-50/70"
-                >
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="rounded-lg bg-[#EAF2EC] p-2 text-[#28583E]">
-                        <PawPrint size={17} />
-                      </div>
-                      <span className="text-sm font-semibold text-gray-800">
-                        {visit.pet}
-                      </span>
-                    </div>
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {visit.owner}
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {visit.doctor}
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {formatDate(visit.date)}
-                  </td>
-
-                  <td className="max-w-[200px] px-5 py-4 text-sm text-gray-600">
-                    <span className="block truncate">
-                      {visit.diagnosis}
-                    </span>
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                        visit.status === "Completed"
-                          ? "bg-green-50 text-green-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {visit.status === "Completed" ? (
-                        <CheckCircle2 size={13} />
-                      ) : (
-                        <Clock3 size={13} />
-                      )}
-                      {visit.status}
-                    </span>
-                  </td>
-
-                  <td className="relative whitespace-nowrap px-5 py-4 text-right">
-                    <button
-                      onClick={() =>
-                        setOpenMenu(
-                          openMenu === visit.id ? null : visit.id
-                        )
-                      }
-                      className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
-                    >
-                      <MoreHorizontal size={19} />
-                    </button>
-
-                    {openMenu === visit.id && (
-                      <div className="absolute right-8 top-12 z-30 w-48 rounded-xl border border-gray-100 bg-white p-1.5 text-left shadow-xl">
-                        <button
-                          onClick={() => openViewModal(visit)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                        >
-                          <Eye size={16} />
-                          View Details
-                        </button>
-
-                        <button
-                          onClick={() => openEditModal(visit)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                        >
-                          <Pencil size={16} />
-                          Edit Visit
-                        </button>
-
-                        <button
-                          onClick={() => toggleStatus(visit)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                        >
-                          {visit.status === "Completed" ? (
-                            <Clock3 size={16} />
-                          ) : (
-                            <CheckCircle2 size={16} />
-                          )}
-                          {visit.status === "Completed"
-                            ? "Mark In Progress"
-                            : "Mark Completed"}
-                        </button>
-
-                        <div className="my-1 border-t border-gray-100" />
-
-                        <button
-                          onClick={() => openDeleteModal(visit)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 size={16} />
-                          Delete Visit
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-
-              {filteredVisits.length === 0 && (
+              {loading ? (
                 <tr>
-                  <td colSpan="7" className="px-5 py-12 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                      <Search size={20} />
-                    </div>
-                    <p className="mt-3 text-sm font-semibold text-gray-700">
-                      No medical visits found
+                  <td colSpan="7" className="px-6 py-16 text-center">
+                    <LoaderCircle
+                      className="mx-auto mb-3 animate-spin text-[#3D8060]"
+                      size={30}
+                    />
+                    <p className="text-sm font-semibold text-gray-600">
+                      Loading medical visits...
                     </p>
                     <p className="mt-1 text-xs text-gray-400">
-                      Try another search or add a new medical visit.
+                      Fetching clinical records from database
                     </p>
+                  </td>
+                </tr>
+              ) : (
+                filteredVisits.map((visit) => (
+                  <tr
+                    key={visit.visitId}
+                    className="group transition-colors duration-200 hover:bg-[#FAFCFA]"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#DDEBDD] to-[#F0F6F0] text-[#24553D] ring-1 ring-[#D8E7DA]">
+                          <PawPrint size={19} />
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-bold text-gray-800 transition group-hover:text-[#24553D]">
+                            {getVisitAnimal(visit)}
+                          </p>
+
+                          <p className="mt-1 text-xs text-gray-400">
+                            Visit ID: #{visit.visitId}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="rounded-lg bg-gray-50 p-2 text-gray-400">
+                          <UserRound size={14} />
+                        </div>
+
+                        <span className="text-sm font-medium text-gray-600">
+                          {getVisitOwner(visit)}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span className="text-sm font-medium text-gray-600">
+                        {visit.veterinarian || "Not provided"}
+                      </span>
+                    </td>
+
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <CalendarDays size={15} className="text-gray-400" />
+                        {formatDate(visit.visitDate)}
+                      </div>
+                    </td>
+
+                    <td className="max-w-[190px] px-6 py-4">
+                      <span className="block truncate text-sm font-medium text-gray-600">
+                        {visit.diagnosis || "Not recorded"}
+                      </span>
+                    </td>
+
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <span
+                        className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold ${
+                          visit.followUpDate
+                            ? "bg-[#EAF3EB] text-[#34724F]"
+                            : "bg-gray-100 text-gray-500"
+                        }`}
+                      >
+                        {formatDate(visit.followUpDate)}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-2">
+
+                        <button
+                          type="button"
+                          onClick={() => openViewModal(visit)}
+                          title="View Details"
+                          aria-label="View medical visit"
+                          className={`${actionButton} border-blue-100 bg-white text-blue-600 hover:border-blue-200 hover:bg-blue-50`}
+                        >
+                          <Eye size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(visit)}
+                          title="Edit Visit"
+                          aria-label="Edit medical visit"
+                          className={`${actionButton} border-[#DCEBDD] bg-white text-[#34724F] hover:border-[#BBD6C0] hover:bg-[#EAF3EB]`}
+                        >
+                          <Pencil size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openDeleteModal(visit)}
+                          title="Delete Visit"
+                          aria-label="Delete medical visit"
+                          className={`${actionButton} border-red-100 bg-white text-red-500 hover:border-red-200 hover:bg-red-50`}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+
+              {!loading && filteredVisits.length === 0 && (
+                <tr>
+                  <td colSpan="7" className="px-6 py-16 text-center">
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F3F7F3] text-[#8BAE91]">
+                      <ClipboardList size={27} />
+                    </div>
+
+                    <p className="text-sm font-bold text-gray-700">
+                      No medical visits found
+                    </p>
+
+                    <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-gray-400">
+                      Try another search or create a new medical visit.
+                    </p>
+
+                    {search && (
+                      <button
+                        onClick={() => setSearch("")}
+                        className="mt-4 text-xs font-bold text-[#34724F] hover:underline"
+                      >
+                        Clear search
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}
@@ -458,166 +723,361 @@ function MedicalVisits() {
           </table>
         </div>
 
-        <div className="border-t border-gray-100 px-4 sm:px-5 py-3 text-xs text-gray-400">
-          Showing {filteredVisits.length} of {totalVisits} medical visits
+        {/* Table Footer */}
+        <div className="flex flex-col gap-2 border-t border-gray-100 bg-[#FCFDFC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-xs text-gray-400">
+            Showing{" "}
+            <span className="font-bold text-gray-600">
+              {filteredVisits.length}
+            </span>{" "}
+            of{" "}
+            <span className="font-bold text-gray-600">
+              {totalVisits}
+            </span>{" "}
+            medical visits
+          </p>
         </div>
       </div>
 
       {/* Add / Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-4 backdrop-blur-sm">
-          <div className="my-auto max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-xl sm:rounded-2xl bg-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10271C]/50 p-3 backdrop-blur-sm sm:p-4">
+          <div className="my-auto flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/50 bg-white shadow-2xl">
 
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-100 bg-white p-4 sm:p-5">
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-bold text-gray-800">
-                  {editingId !== null ? "Edit Medical Visit" : "New Medical Visit"}
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-gradient-to-r from-[#F5F9F5] to-white p-4 sm:p-5">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#4B8060]">
+                  <Stethoscope size={14} />
+                  Clinical Records
+                </div>
+
+                <h2 className="text-lg font-bold text-[#173D2D]">
+                  {editingId ? "Edit Medical Visit" : "New Medical Visit"}
                 </h2>
+
                 <p className="mt-1 text-xs text-gray-400">
-                  Enter patient consultation details.
+                  Enter the patient's clinical consultation details.
                 </p>
               </div>
 
               <button
-                onClick={() => setShowModal(false)}
-                className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100"
+                type="button"
+                onClick={closeModal}
+                className="rounded-xl border border-gray-200 bg-white p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
               >
                 <X size={19} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-5">
+            {error && (
+              <div className="mx-4 mt-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600 sm:mx-5">
+                <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+                <p>{error}</p>
+              </div>
+            )}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="min-w-0">
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Patient Name
+            <form
+              onSubmit={handleSubmit}
+              className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5"
+            >
+
+              {/* Patient Information */}
+              <div className="rounded-xl border border-[#E5EEE6] bg-[#FCFDFC] p-4">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                  <PawPrint size={17} />
+                  Patient Information
+                </h3>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-xs font-bold text-gray-600">
+                      Patient / Animal *
+                    </label>
+
+                    <select
+                      required
+                      disabled={Boolean(editingId)}
+                      value={formData.animal}
+                      onChange={(e) => handleAnimalChange(e.target.value)}
+                      className={`${inputClass} disabled:bg-gray-100`}
+                    >
+                      <option value="">Select registered animal</option>
+
+                      {animals.map((animal) => (
+                        <option
+                          key={animal.animalId}
+                          value={animal.animalId}
+                        >
+                          {animal.name || animal.species} — #{animal.animalId}
+                        </option>
+                      ))}
+                    </select>
+
+                    {editingId && (
+                      <p className="mt-1 text-xs text-gray-400">
+                        Patient cannot be changed while editing.
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-xs font-bold text-gray-600">
+                      Pet Owner *
+                    </label>
+
+                    <input
+                      required
+                      readOnly
+                      value={
+                        owners.find(
+                          (owner) =>
+                            Number(owner.ownerId) === Number(formData.owner)
+                        )?.name || ""
+                      }
+                      placeholder="Automatically selected"
+                      className={`${inputClass} bg-[#F7F9F7]`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Consultation Details */}
+              <div className="rounded-xl border border-[#E5EEE6] bg-white p-4">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                  <Stethoscope size={17} />
+                  Consultation Details
+                </h3>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-xs font-bold text-gray-600">
+                      Veterinarian *
+                    </label>
+
+                    <input
+                      required
+                      minLength={2}
+                      value={formData.veterinarian}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          veterinarian: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. Dr. Ali"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-xs font-bold text-gray-600">
+                      Visit Date *
+                    </label>
+
+                    <input
+                      required
+                      type="date"
+                      value={formData.visitDate}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          visitDate: e.target.value,
+                        })
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <label className="mb-2 block text-xs font-bold text-gray-600">
+                    Symptoms *
                   </label>
-                  <input
+
+                  <textarea
                     required
-                    type="text"
-                    value={formData.pet}
+                    minLength={2}
+                    rows={2}
+                    value={formData.symptoms}
                     onChange={(e) =>
-                      setFormData({ ...formData, pet: e.target.value })
+                      setFormData({
+                        ...formData,
+                        symptoms: e.target.value,
+                      })
                     }
-                    placeholder="e.g. Max"
-                    className={inputClass}
+                    placeholder="Describe symptoms observed in the patient..."
+                    className={`${inputClass} resize-y`}
                   />
                 </div>
 
-                <div className="min-w-0">
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Pet Owner
+                <div className="mt-4">
+                  <label className="mb-2 block text-xs font-bold text-gray-600">
+                    Diagnosis *
                   </label>
-                  <input
+
+                  <textarea
                     required
-                    type="text"
-                    value={formData.owner}
+                    rows={2}
+                    value={formData.diagnosis}
                     onChange={(e) =>
-                      setFormData({ ...formData, owner: e.target.value })
+                      setFormData({
+                        ...formData,
+                        diagnosis: e.target.value,
+                      })
                     }
-                    placeholder="Owner name"
-                    className={inputClass}
+                    placeholder="Enter clinical diagnosis..."
+                    className={`${inputClass} resize-y`}
+                  />
+                </div>
+
+                <div className="mt-4">
+                  <label className="mb-2 block text-xs font-bold text-gray-600">
+                    Treatment *
+                  </label>
+
+                  <textarea
+                    required
+                    rows={3}
+                    value={formData.treatment}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        treatment: e.target.value,
+                      })
+                    }
+                    placeholder="Enter prescribed treatment and procedure details..."
+                    className={`${inputClass} resize-y`}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="min-w-0">
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Veterinarian
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={formData.doctor}
-                    onChange={(e) =>
-                      setFormData({ ...formData, doctor: e.target.value })
-                    }
-                    placeholder="Doctor name"
-                    className={inputClass}
-                  />
-                </div>
+              {/* Clinical Measurements */}
+              <div className="rounded-xl border border-[#E5EEE6] bg-[#FCFDFC] p-4">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                  <Activity size={17} />
+                  Clinical Measurements
+                </h3>
 
-                <div className="min-w-0">
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Visit Date
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 flex items-center gap-2 text-xs font-bold text-gray-600">
+                      <Thermometer size={15} />
+                      Temperature (°C)
+                    </label>
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.1"
+                      value={formData.temperature}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          temperature: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 38.5"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 flex items-center gap-2 text-xs font-bold text-gray-600">
+                      <Weight size={15} />
+                      Weight (kg)
+                    </label>
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.1"
+                      value={formData.weight}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          weight: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 12.5"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Follow-up and Notes */}
+              <div className="rounded-xl border border-[#E5EEE6] bg-white p-4">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                  <CalendarDays size={17} />
+                  Follow-up & Notes
+                </h3>
+
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-gray-600">
+                    Follow-up Date
                   </label>
+
                   <input
-                    required
                     type="date"
-                    value={formData.date}
+                    value={formData.followUpDate}
                     onChange={(e) =>
-                      setFormData({ ...formData, date: e.target.value })
+                      setFormData({
+                        ...formData,
+                        followUpDate: e.target.value,
+                      })
                     }
                     className={inputClass}
                   />
                 </div>
+
+                <div className="mt-4">
+                  <label className="mb-2 flex items-center gap-2 text-xs font-bold text-gray-600">
+                    <FileText size={15} />
+                    Additional Notes
+                  </label>
+
+                  <textarea
+                    rows={3}
+                    value={formData.notes}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        notes: e.target.value,
+                      })
+                    }
+                    placeholder="Additional observations or instructions..."
+                    className={`${inputClass} resize-y`}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Diagnosis
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={formData.diagnosis}
-                  onChange={(e) =>
-                    setFormData({ ...formData, diagnosis: e.target.value })
-                  }
-                  placeholder="Enter diagnosis"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Treatment / Notes
-                </label>
-                <textarea
-                  required
-                  rows="3"
-                  value={formData.treatment}
-                  onChange={(e) =>
-                    setFormData({ ...formData, treatment: e.target.value })
-                  }
-                  placeholder="Enter treatment details..."
-                  className={`${inputClass} resize-y`}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Visit Status
-                </label>
-                <select
-                  value={formData.status}
-                  onChange={(e) =>
-                    setFormData({ ...formData, status: e.target.value })
-                  }
-                  className={inputClass}
-                >
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end sm:gap-3">
+              {/* Form Actions */}
+              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="w-full sm:w-auto rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24543D]"
+                  disabled={saving}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#173D2D] px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#173D2D]/10 transition hover:bg-[#24553D] disabled:opacity-60"
                 >
-                  <Save size={16} />
-                  {editingId !== null ? "Save Changes" : "Save Visit"}
+                  {saving ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <Save size={17} />
+                  )}
+
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Update Visit"
+                      : "Save Medical Visit"}
                 </button>
               </div>
             </form>
@@ -627,155 +1087,161 @@ function MedicalVisits() {
 
       {/* View Details Modal */}
       {showDetails && selectedVisit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-lg overflow-hidden rounded-xl sm:rounded-2xl bg-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10271C]/50 p-3 backdrop-blur-sm sm:p-4">
+          <div className="my-auto max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/50 bg-white shadow-2xl">
 
-            <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-5">
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-bold text-gray-800">
-                  Medical Visit Details
-                </h2>
-                <p className="mt-1 text-xs text-gray-400">
-                  Complete patient consultation record.
-                </p>
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#173D2D] to-[#32664A] px-6 pb-6 pt-5 text-white">
+              <div className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[20px] border-white/5" />
+
+              <div className="relative flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60">
+                    CLINICAL RECORD
+                  </p>
+
+                  <h2 className="mt-1 text-lg font-bold">
+                    Medical Visit Details
+                  </h2>
+
+                  <p className="mt-1 text-xs text-white/60">
+                    Visit ID: #{selectedVisit.visitId}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setShowDetails(false)}
+                  className="rounded-xl bg-white/10 p-2 text-white transition hover:bg-white/20"
+                >
+                  <X size={19} />
+                </button>
               </div>
 
-              <button
-                onClick={() => setShowDetails(false)}
-                className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100"
-              >
-                <X size={19} />
-              </button>
-            </div>
-
-            <div className="max-h-[65vh] space-y-4 overflow-y-auto p-4 sm:p-5">
-              <div className="flex items-center gap-3 rounded-xl bg-[#EDF4EE] p-3 sm:p-4">
-                <div className="rounded-xl bg-white p-3 text-[#28583E]">
-                  <PawPrint size={23} />
+              <div className="relative mt-5 flex items-center gap-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
+                  <PawPrint size={25} />
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-gray-800">
-                    {selectedVisit.pet}
+
+                <div>
+                  <h3 className="text-lg font-bold">
+                    {getVisitAnimal(selectedVisit)}
                   </h3>
-                  <p className="text-xs text-gray-500">
-                    Patient medical record
+
+                  <p className="mt-1 text-xs text-white/65">
+                    {getVisitOwner(selectedVisit)}
                   </p>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <UserRound size={14} />
-                    Pet Owner
-                  </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-gray-800">
-                    {selectedVisit.owner}
-                  </p>
-                </div>
-
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <Stethoscope size={14} />
-                    Veterinarian
-                  </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-gray-800">
-                    {selectedVisit.doctor}
-                  </p>
-                </div>
-
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <CalendarDays size={14} />
-                    Visit Date
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-gray-800">
-                    {formatDate(selectedVisit.date)}
-                  </p>
-                </div>
-
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <CheckCircle2 size={14} />
-                    Status
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-gray-800">
-                    {selectedVisit.status}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-gray-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                  Diagnosis
-                </p>
-                <p className="mt-2 break-words text-sm font-semibold text-gray-800">
-                  {selectedVisit.diagnosis}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-gray-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                  Treatment / Notes
-                </p>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">
-                  {selectedVisit.treatment}
-                </p>
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-gray-100 p-4 sm:p-5">
+            <div className="space-y-4 p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {[
+                  ["Veterinarian", selectedVisit.veterinarian || "Not provided"],
+                  ["Visit Date", formatDate(selectedVisit.visitDate)],
+                  [
+                    "Temperature",
+                    selectedVisit.temperature
+                      ? `${selectedVisit.temperature} °C`
+                      : "Not recorded",
+                  ],
+                  [
+                    "Weight",
+                    selectedVisit.weight
+                      ? `${selectedVisit.weight} kg`
+                      : "Not recorded",
+                  ],
+                  ["Follow-up", formatDate(selectedVisit.followUpDate)],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border border-gray-100 bg-[#FCFDFC] p-3.5"
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                      {label}
+                    </p>
+
+                    <p className="mt-1 break-words text-sm font-semibold text-gray-700">
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {[
+                ["Symptoms", selectedVisit.symptoms],
+                ["Diagnosis", selectedVisit.diagnosis],
+                ["Treatment", selectedVisit.treatment],
+                ["Additional Notes", selectedVisit.notes],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-xl border border-gray-100 bg-[#FCFDFC] p-4"
+                >
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#64806A]">
+                    {label}
+                  </p>
+
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">
+                    {value || "No information recorded."}
+                  </p>
+                </div>
+              ))}
+
               <button
                 onClick={() => setShowDetails(false)}
-                className="w-full sm:w-auto rounded-xl bg-[#173D2D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#24543D]"
+                className="w-full rounded-xl bg-[#173D2D] py-3 text-sm font-bold text-white transition hover:bg-[#24553D]"
               >
-                Close
+                Close Details
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation */}
       {showDeleteModal && selectedVisit && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-sm rounded-xl sm:rounded-2xl bg-white p-5 sm:p-6 shadow-2xl">
-
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <AlertTriangle size={23} />
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#10271C]/50 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-white/50 bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <Trash2 size={25} />
             </div>
 
-            <h2 className="mt-4 text-center text-lg font-bold text-gray-800">
+            <h2 className="mt-4 text-lg font-bold text-gray-800">
               Delete Medical Visit?
             </h2>
 
-            <p className="mt-2 text-center text-sm leading-6 text-gray-500">
+            <p className="mt-2 text-sm leading-6 text-gray-500">
               Are you sure you want to delete the medical visit for{" "}
-              <span className="font-semibold text-gray-800">
-                {selectedVisit.pet}
-              </span>
+              <strong className="text-gray-700">
+                {getVisitAnimal(selectedVisit)}
+              </strong>
               ? This action cannot be undone.
             </p>
 
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row">
+            <div className="mt-6 flex gap-2">
               <button
-                onClick={() => setShowDeleteModal(false)}
-                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                onClick={() => {
+                  if (saving) return;
+                  setShowDeleteModal(false);
+                  setSelectedVisit(null);
+                }}
+                disabled={saving}
+                className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancel
               </button>
 
               <button
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+                disabled={saving}
+                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
-                Delete
+                {saving ? "Deleting..." : "Delete Visit"}
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

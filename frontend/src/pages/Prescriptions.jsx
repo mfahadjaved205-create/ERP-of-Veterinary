@@ -1,16 +1,13 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Pill,
   Search,
   Plus,
-  CheckCircle2,
-  Clock3,
   ClipboardList,
   PawPrint,
   CalendarDays,
   X,
-  MoreHorizontal,
   Eye,
   Pencil,
   Trash2,
@@ -18,88 +15,100 @@ import {
   Save,
   UserRound,
   Stethoscope,
+  RefreshCw,
+  FileText,
+  Package,
+  Info,
+  PlusCircle,
+  MinusCircle,
 } from "lucide-react";
+import api from "../api/axios";
 
-const initialPrescriptions = [
-  {
-    id: 1,
-    pet: "Max",
-    owner: "Ahmed Khan",
-    doctor: "Dr. Ali",
-    medicine: "Cefixime",
-    dosage: "5 ml",
-    frequency: "Twice daily",
-    duration: "7 Days",
-    date: "2026-12-25",
-    status: "Active",
-  },
-  {
-    id: 2,
-    pet: "Luna",
-    owner: "Sara Malik",
-    doctor: "Dr. Hassan",
-    medicine: "Multivitamin",
-    dosage: "1 Tablet",
-    frequency: "Once daily",
-    duration: "10 Days",
-    date: "2026-12-24",
-    status: "Completed",
-  },
-  {
-    id: 3,
-    pet: "Rocky",
-    owner: "Usman Ali",
-    doctor: "Dr. Ali",
-    medicine: "Probiotic",
-    dosage: "2 ml",
-    frequency: "Twice daily",
-    duration: "5 Days",
-    date: "2026-12-23",
-    status: "Active",
-  },
-  {
-    id: 4,
-    pet: "Coco",
-    owner: "Ayesha Noor",
-    doctor: "Dr. Sara",
-    medicine: "Calcium Supplement",
-    dosage: "1 ml",
-    frequency: "Once daily",
-    duration: "14 Days",
-    date: "2026-12-22",
-    status: "Completed",
-  },
-];
+const today = () => {
+  const date = new Date();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 10);
+};
 
-const emptyForm = {
-  pet: "",
-  owner: "",
-  doctor: "",
-  medicine: "",
+const emptyMedicine = {
+  medicineName: "",
   dosage: "",
   frequency: "Once daily",
   duration: "",
-  date: new Date().toISOString().split("T")[0],
-  status: "Active",
+  instructions: "",
 };
 
-function formatDate(date) {
-  if (!date) return "-";
+const emptyForm = {
+  animalId: "",
+  ownerId: "",
+  veterinarian: "",
+  prescriptionDate: today(),
+  medicines: [{ ...emptyMedicine }],
+  notes: "",
+};
 
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+const getRows = (response) => {
+  const body = response?.data;
+  if (Array.isArray(body)) return body;
+  if (Array.isArray(body?.data)) return body.data;
+  return [];
+};
+
+const getErrorMessage = (error) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.errors?.[0]?.message ||
+  error?.message ||
+  "Something went wrong. Please try again.";
+
+const dateInputValue = (value) => {
+  if (!value) return today();
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return today();
+
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 10);
+};
+
+const formatDate = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
-}
+};
+
+const getOwnerName = (owner) => {
+  if (!owner) return "Unknown owner";
+  if (typeof owner === "string") return "Owner";
+  return owner.name || "Unknown owner";
+};
+
+const getAnimalName = (animal) => {
+  if (!animal) return "Unknown patient";
+  if (typeof animal === "string") return "Patient";
+  return animal.name || animal.species || "Unknown patient";
+};
 
 function Prescriptions() {
-  const [prescriptions, setPrescriptions] = useState(
-    initialPrescriptions
-  );
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [animals, setAnimals] = useState([]);
+  const [owners, setOwners] = useState([]);
+  const [medicines, setMedicines] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [dateFilter, setDateFilter] = useState("All");
 
   const [showForm, setShowForm] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -107,422 +116,596 @@ function Prescriptions() {
 
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [editingId, setEditingId] = useState(null);
-  const [openMenu, setOpenMenu] = useState(null);
-
   const [formData, setFormData] = useState(emptyForm);
 
-  const active = prescriptions.filter(
-    (item) => item.status === "Active"
-  ).length;
+  const loadData = async () => {
+    setLoading(true);
+    setError("");
 
-  const completed = prescriptions.filter(
-    (item) => item.status === "Completed"
-  ).length;
+    try {
+      const [prescriptionRes, animalRes, ownerRes, medicineRes] =
+        await Promise.all([
+          api.get("/prescriptions"),
+          api.get("/animals"),
+          api.get("/owners"),
+          api.get("/medicines"),
+        ]);
 
-  const filteredPrescriptions = useMemo(() => {
-    const value = search.toLowerCase();
+      setPrescriptions(getRows(prescriptionRes));
+      setAnimals(getRows(animalRes));
+      setOwners(getRows(ownerRes));
 
-    return prescriptions.filter((item) => {
-      const matchesSearch = [
-        item.pet,
-        item.owner,
-        item.doctor,
-        item.medicine,
-        item.status,
-      ].some((field) =>
-        field.toLowerCase().includes(value)
+      const inventory = getRows(medicineRes);
+      setMedicines(
+        inventory.filter((item) => item.status !== "Inactive")
+      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const getAnimalOwner = (animal) => {
+    if (!animal) return null;
+
+    if (animal.owner && typeof animal.owner === "object") {
+      return animal.owner;
+    }
+
+    const ownerId = animal.owner;
+    return owners.find(
+      (owner) =>
+        String(owner._id) === String(ownerId) ||
+        String(owner.ownerId) === String(ownerId)
+    );
+  };
+
+  const selectedAnimal = animals.find(
+    (animal) => String(animal.animalId) === String(formData.animalId)
+  );
+
+  const selectedOwner = selectedAnimal
+    ? getAnimalOwner(selectedAnimal)
+    : owners.find(
+        (owner) => String(owner.ownerId) === String(formData.ownerId)
       );
 
-      const matchesStatus =
-        statusFilter === "All" || item.status === statusFilter;
+  const currentMonthCount = prescriptions.filter((item) => {
+    const date = new Date(item.prescriptionDate);
+    const now = new Date();
 
-      return matchesSearch && matchesStatus;
+    return (
+      !Number.isNaN(date.getTime()) &&
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear()
+    );
+  }).length;
+
+  const totalMedicineItems = prescriptions.reduce(
+    (total, item) => total + (item.medicines?.length || 0),
+    0
+  );
+
+  const filteredPrescriptions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return prescriptions.filter((item) => {
+      const animalName = getAnimalName(item.animal);
+      const ownerName = getOwnerName(item.owner);
+      const veterinarian = item.veterinarian || "";
+      const medicineNames = (item.medicines || [])
+        .map((medicine) => medicine.medicineName)
+        .join(" ");
+
+      const matchesSearch = [
+        String(item.prescriptionId || ""),
+        animalName,
+        ownerName,
+        veterinarian,
+        medicineNames,
+      ].some((value) => String(value).toLowerCase().includes(query));
+
+      const itemDate = new Date(item.prescriptionDate);
+      const now = new Date();
+
+      const matchesDate =
+        dateFilter === "All" ||
+        (dateFilter === "This Month" &&
+          !Number.isNaN(itemDate.getTime()) &&
+          itemDate.getMonth() === now.getMonth() &&
+          itemDate.getFullYear() === now.getFullYear());
+
+      return matchesSearch && matchesDate;
     });
-  }, [prescriptions, search, statusFilter]);
+  }, [prescriptions, search, dateFilter]);
 
   const openAddForm = () => {
     setEditingId(null);
+    setError("");
     setFormData({
       ...emptyForm,
-      date: new Date().toISOString().split("T")[0],
+      prescriptionDate: today(),
+      medicines: [{ ...emptyMedicine }],
     });
     setShowForm(true);
   };
 
   const openEditForm = (item) => {
-    setEditingId(item.id);
+    setEditingId(item.prescriptionId);
+    setError("");
+
     setFormData({
-      ...item,
+      animalId:
+        item.animal && typeof item.animal === "object"
+          ? String(item.animal.animalId || "")
+          : "",
+      ownerId:
+        item.owner && typeof item.owner === "object"
+          ? String(item.owner.ownerId || "")
+          : "",
+      veterinarian: item.veterinarian || "",
+      prescriptionDate: dateInputValue(item.prescriptionDate),
+      medicines:
+        item.medicines?.length > 0
+          ? item.medicines.map((medicine) => ({
+              medicineName: medicine.medicineName || "",
+              dosage: medicine.dosage || "",
+              frequency: medicine.frequency || "Once daily",
+              duration: medicine.duration || "",
+              instructions: medicine.instructions || "",
+            }))
+          : [{ ...emptyMedicine }],
+      notes: item.notes || "",
     });
+
     setShowForm(true);
-    setOpenMenu(null);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (editingId !== null) {
-      setPrescriptions((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? { ...item, ...formData }
-            : item
-        )
-      );
-    } else {
-      setPrescriptions((prev) => [
-        {
-          id: Date.now(),
-          ...formData,
-        },
-        ...prev,
-      ]);
-    }
-
+  const closeForm = () => {
+    if (saving) return;
     setShowForm(false);
     setEditingId(null);
-    setFormData(emptyForm);
+    setError("");
+  };
+
+  const updateMedicineField = (index, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      medicines: prev.medicines.map((medicine, medicineIndex) =>
+        medicineIndex === index
+          ? { ...medicine, [field]: value }
+          : medicine
+      ),
+    }));
+  };
+
+  const addMedicineRow = () => {
+    setFormData((prev) => ({
+      ...prev,
+      medicines: [...prev.medicines, { ...emptyMedicine }],
+    }));
+  };
+
+  const removeMedicineRow = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      medicines:
+        prev.medicines.length > 1
+          ? prev.medicines.filter((_, i) => i !== index)
+          : prev.medicines,
+    }));
+  };
+
+  const handleAnimalChange = (value) => {
+    const animal = animals.find(
+      (item) => String(item.animalId) === String(value)
+    );
+    const owner = animal ? getAnimalOwner(animal) : null;
+
+    setFormData((prev) => ({
+      ...prev,
+      animalId: value,
+      ownerId: owner?.ownerId ? String(owner.ownerId) : "",
+    }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    if (!editingId && (!formData.animalId || !selectedOwner?.ownerId)) {
+      setError("Please select a patient with a registered owner.");
+      return;
+    }
+
+    const cleanMedicines = formData.medicines.map((medicine) => ({
+      medicineName: medicine.medicineName.trim(),
+      dosage: medicine.dosage.trim(),
+      frequency: medicine.frequency.trim(),
+      duration: medicine.duration.trim(),
+      instructions: medicine.instructions.trim(),
+    }));
+
+    if (
+      cleanMedicines.some(
+        (medicine) =>
+          !medicine.medicineName ||
+          !medicine.dosage ||
+          !medicine.frequency ||
+          !medicine.duration
+      )
+    ) {
+      setError("Please complete all required medicine details.");
+      return;
+    }
+
+    const payload = {
+      veterinarian: formData.veterinarian.trim(),
+      prescriptionDate: formData.prescriptionDate,
+      medicines: cleanMedicines,
+      notes: formData.notes.trim(),
+    };
+
+    if (!payload.veterinarian) {
+      setError("Please enter the veterinarian name.");
+      return;
+    }
+
+    if (!editingId) {
+      payload.owner = Number(selectedOwner.ownerId);
+      payload.animal = Number(formData.animalId);
+    }
+
+    setSaving(true);
+
+    try {
+      if (editingId) {
+        await api.put(`/prescriptions/${editingId}`, payload);
+      } else {
+        await api.post("/prescriptions", payload);
+      }
+
+      setShowForm(false);
+      setEditingId(null);
+      setFormData(emptyForm);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openViewDetails = (item) => {
     setSelectedPrescription(item);
     setShowDetails(true);
-    setOpenMenu(null);
   };
 
   const openDeleteConfirmation = (item) => {
     setSelectedPrescription(item);
     setShowDeleteModal(true);
-    setOpenMenu(null);
+    setError("");
   };
 
-  const handleDelete = () => {
-    setPrescriptions((prev) =>
-      prev.filter(
-        (item) => item.id !== selectedPrescription.id
-      )
-    );
+  const handleDelete = async () => {
+    if (!selectedPrescription?.prescriptionId) return;
 
-    setShowDeleteModal(false);
-    setSelectedPrescription(null);
-  };
+    setError("");
 
-  const toggleStatus = (item) => {
-    setPrescriptions((prev) =>
-      prev.map((prescription) =>
-        prescription.id === item.id
-          ? {
-              ...prescription,
-              status:
-                prescription.status === "Active"
-                  ? "Completed"
-                  : "Active",
-            }
-          : prescription
-      )
-    );
+    try {
+      await api.delete(
+        `/prescriptions/${selectedPrescription.prescriptionId}`
+      );
 
-    setOpenMenu(null);
+      setShowDeleteModal(false);
+      setSelectedPrescription(null);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
   };
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 sm:px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-[#3D8060] focus:ring-2 focus:ring-[#3D8060]/10";
+    "w-full min-w-0 rounded-xl border border-[#DCE7DC] bg-white px-3.5 py-3 text-sm text-[#244B35] outline-none transition placeholder:text-gray-400 focus:border-[#3D8060] focus:ring-4 focus:ring-[#3D8060]/10";
 
   const labelClass =
-    "mb-1.5 block text-sm font-semibold text-[#244B35]";
+    "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#45634F]";
 
   return (
-    <div className="min-w-0 flex flex-col gap-5 sm:gap-6 lg:gap-7">
+    <div className="min-h-screen w-full min-w-0 space-y-6 bg-[#F3F6F1] p-0">
+      {/* Page heading */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#E0EAE0] bg-gradient-to-br from-white via-white to-[#EDF5EE] p-5 shadow-sm sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[#DDEBDD]/50 blur-3xl" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#3D8060]">
+              Pharmacy Management
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-[#173D2D] sm:text-3xl">
+              Prescriptions
+            </h1>
+            <p className="mt-1.5 max-w-xl text-sm text-gray-500">
+              Create and manage patient prescriptions and medicine instructions.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE9DC] bg-white/80 px-3 py-1.5 text-xs font-medium text-[#45634F]">
+                <Pill size={13} /> Prescription records
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE9DC] bg-white/80 px-3 py-1.5 text-xs font-medium text-[#45634F]">
+                <Package size={13} /> Medicine inventory
+              </span>
+            </div>
+          </div>
 
-      {/* Page Heading */}
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-[#3D8060]">
-            Pharmacy Management
-          </p>
-
-          <h1 className="mt-1 text-xl sm:text-2xl font-bold text-[#142D23]">
-            Prescriptions
-          </h1>
-
-          <p className="mt-1 text-xs sm:text-sm text-gray-500">
-            Manage patient medicines and prescription records.
-          </p>
+          <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#DCE7DC] bg-white px-4 py-3 text-sm font-semibold text-[#315840] transition hover:bg-[#F5F9F4] disabled:opacity-60 sm:flex-none"
+            >
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#173D2D] sm:flex-none"
+            >
+              <Plus size={17} />
+              New Prescription
+            </button>
+          </div>
         </div>
+      </section>
 
-        <button
-          onClick={openAddForm}
-          className="flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#173D2D]"
-        >
-          <Plus size={18} />
-          New Prescription
-        </button>
-      </div>
+      {error && !showForm && (
+        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <Info size={17} className="mt-0.5 shrink-0" />
+          {error}
+        </div>
+      )}
 
       {/* Statistics */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
-              <Pill size={18} />
+        {[
+          {
+            label: "Total Prescriptions",
+            value: prescriptions.length,
+            note: "All saved records",
+            icon: Pill,
+            iconBg: "bg-[#EAF2E9]",
+            iconColor: "text-[#315840]",
+          },
+          {
+            label: "This Month",
+            value: currentMonthCount,
+            note: "Current month records",
+            icon: CalendarDays,
+            iconBg: "bg-blue-50",
+            iconColor: "text-blue-700",
+          },
+          {
+            label: "Medicine Entries",
+            value: totalMedicineItems,
+            note: "Prescribed medicine items",
+            icon: ClipboardList,
+            iconBg: "bg-purple-50",
+            iconColor: "text-purple-700",
+          },
+          {
+            label: "Registered Patients",
+            value: new Set(
+              prescriptions.map((item) =>
+                typeof item.animal === "object"
+                  ? item.animal?._id
+                  : item.animal
+              )
+            ).size,
+            note: "Patients with prescriptions",
+            icon: PawPrint,
+            iconBg: "bg-amber-50",
+            iconColor: "text-amber-700",
+          },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-[#E2EAE1] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div className={`rounded-xl p-2.5 ${stat.iconBg} ${stat.iconColor}`}>
+                  <Icon size={19} />
+                </div>
+                <span className="text-[11px] font-medium text-gray-400">
+                  Overview
+                </span>
+              </div>
+              <h2 className="mt-3 text-2xl font-bold tabular-nums text-[#173D2D]">
+                {stat.value}
+              </h2>
+              <p className="mt-0.5 text-sm font-semibold text-[#315840]">
+                {stat.label}
+              </p>
+              <p className="mt-1 text-xs text-gray-400">{stat.note}</p>
             </div>
-            <span className="text-xs font-medium text-emerald-600">
-              All Records
-            </span>
-          </div>
-          <h2 className="mt-2 text-2xl font-bold text-[#142D23]">
-            {prescriptions.length}
-          </h2>
-          <p className="text-xs text-gray-400">Total Prescriptions</p>
-        </div>
-
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="rounded-lg bg-blue-50 p-1.5 text-blue-700">
-              <Clock3 size={18} />
-            </div>
-            <span className="text-xs font-medium text-blue-600">
-              Ongoing
-            </span>
-          </div>
-          <h2 className="mt-2 text-2xl font-bold text-[#142D23]">
-            {active}
-          </h2>
-          <p className="text-xs text-gray-400">Active Prescriptions</p>
-        </div>
-
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="rounded-lg bg-green-50 p-1.5 text-green-700">
-              <CheckCircle2 size={18} />
-            </div>
-            <span className="text-xs font-medium text-green-600">
-              Finished
-            </span>
-          </div>
-          <h2 className="mt-2 text-2xl font-bold text-[#142D23]">
-            {completed}
-          </h2>
-          <p className="text-xs text-gray-400">Completed Prescriptions</p>
-        </div>
-
-        <div className="rounded-xl border border-gray-100 bg-white px-4 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="rounded-lg bg-purple-50 p-1.5 text-purple-700">
-              <ClipboardList size={18} />
-            </div>
-            <span className="text-xs font-medium text-purple-600">
-              Records
-            </span>
-          </div>
-          <h2 className="mt-2 text-2xl font-bold text-[#142D23]">
-            {prescriptions.length}
-          </h2>
-          <p className="text-xs text-gray-400">Patient Records</p>
-        </div>
-
+          );
+        })}
       </section>
 
-      {/* Prescription Table */}
-      <section className="min-w-0 overflow-hidden rounded-xl sm:rounded-2xl border border-gray-100 bg-white shadow-sm">
-
-        <div className="flex min-w-0 flex-col gap-4 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-[#142D23]">
+      {/* Records */}
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E2EAE1] bg-white shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-[#EAF0E9] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-[#173D2D]">
               Prescription Records
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-gray-400">
-              View and manage prescribed medicines.
+            <p className="mt-1 text-xs text-gray-400">
+              Search and manage saved patient prescriptions.
             </p>
           </div>
 
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
-            <div className="relative w-full sm:w-64">
+            <div className="relative min-w-0 sm:w-64">
               <Search
-                size={18}
+                size={17}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
               />
               <input
-                type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search prescriptions..."
-                className="w-full rounded-xl border border-gray-200 bg-[#F8FAF7] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#3D8060]"
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search patient, owner, medicine..."
+                className="w-full rounded-xl border border-[#DCE7DC] bg-[#F8FAF7] py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-[#3D8060] focus:ring-2 focus:ring-[#3D8060]/10"
               />
             </div>
 
             <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full sm:w-auto rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-600 outline-none focus:border-[#3D8060]"
+              value={dateFilter}
+              onChange={(event) => setDateFilter(event.target.value)}
+              className="rounded-xl border border-[#DCE7DC] bg-white px-3 py-2.5 text-sm text-[#45634F] outline-none focus:border-[#3D8060]"
             >
-              <option value="All">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Completed">Completed</option>
+              <option value="All">All Dates</option>
+              <option value="This Month">This Month</option>
             </select>
           </div>
         </div>
 
-        {/* Responsive Table */}
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left">
+          <table className="w-full min-w-[900px] text-left">
             <thead className="bg-[#F7F9F6]">
-              <tr className="text-xs uppercase tracking-wide text-gray-500">
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Patient</th>
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Medicine</th>
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Dosage</th>
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Frequency</th>
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Duration</th>
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Date</th>
-                <th className="whitespace-nowrap px-5 py-4 font-semibold">Status</th>
-                <th className="whitespace-nowrap px-5 py-4 text-right font-semibold">Actions</th>
+              <tr className="text-[11px] uppercase tracking-wider text-[#718174]">
+                <th className="px-5 py-4 font-semibold">Patient / Owner</th>
+                <th className="px-5 py-4 font-semibold">Medicines</th>
+                <th className="px-5 py-4 font-semibold">Veterinarian</th>
+                <th className="px-5 py-4 font-semibold">Prescription Date</th>
+                <th className="px-5 py-4 font-semibold">Items</th>
+                <th className="px-5 py-4 text-right font-semibold">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
-              {filteredPrescriptions.map((item) => (
-                <tr
-                  key={item.id}
-                  className="transition hover:bg-[#FAFCF9]"
-                >
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF2E9] text-[#244B35]">
-                        <PawPrint size={17} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[#142D23]">
-                          {item.pet}
-                        </p>
-                        <p className="mt-0.5 text-xs text-gray-400">
-                          {item.owner}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="min-w-[140px]">
-                      <p className="text-sm font-semibold text-[#244B35]">
-                        {item.medicine}
-                      </p>
-                      <p className="mt-0.5 text-xs text-gray-400">
-                        {item.doctor}
-                      </p>
-                    </div>
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {item.dosage}
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {item.frequency}
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                    {item.duration}
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <CalendarDays size={15} className="shrink-0 text-gray-400" />
-                      {formatDate(item.date)}
-                    </div>
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                        item.status === "Active"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-blue-50 text-blue-700"
-                      }`}
-                    >
-                      {item.status === "Active" ? (
-                        <Clock3 size={13} />
-                      ) : (
-                        <CheckCircle2 size={13} />
-                      )}
-                      {item.status}
-                    </span>
-                  </td>
-
-                  <td className="relative whitespace-nowrap px-5 py-4 text-right">
-                    <button
-                      onClick={() =>
-                        setOpenMenu(
-                          openMenu === item.id ? null : item.id
-                        )
-                      }
-                      className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
-                    >
-                      <MoreHorizontal size={19} />
-                    </button>
-
-                    {openMenu === item.id && (
-                      <div className="absolute right-8 top-12 z-30 w-48 rounded-xl border border-gray-100 bg-white p-1.5 text-left shadow-xl">
-
-                        <button
-                          onClick={() => openViewDetails(item)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                        >
-                          <Eye size={16} />
-                          View Details
-                        </button>
-
-                        <button
-                          onClick={() => openEditForm(item)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                        >
-                          <Pencil size={16} />
-                          Edit Prescription
-                        </button>
-
-                        <button
-                          onClick={() => toggleStatus(item)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                        >
-                          {item.status === "Active" ? (
-                            <CheckCircle2 size={16} />
-                          ) : (
-                            <Clock3 size={16} />
-                          )}
-                          {item.status === "Active"
-                            ? "Mark Completed"
-                            : "Mark Active"}
-                        </button>
-
-                        <div className="my-1 border-t border-gray-100" />
-
-                        <button
-                          onClick={() => openDeleteConfirmation(item)}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 size={16} />
-                          Delete Prescription
-                        </button>
-                      </div>
-                    )}
+            <tbody className="divide-y divide-[#EDF1EC]">
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="px-5 py-14 text-center">
+                    <RefreshCw
+                      size={22}
+                      className="mx-auto animate-spin text-[#3D8060]"
+                    />
+                    <p className="mt-3 text-sm font-medium text-gray-500">
+                      Loading prescriptions...
+                    </p>
                   </td>
                 </tr>
-              ))}
-
-              {filteredPrescriptions.length === 0 && (
-                <tr>
-                  <td
-                    colSpan="8"
-                    className="px-5 py-12 text-center"
+              ) : (
+                filteredPrescriptions.map((item) => (
+                  <tr
+                    key={item.prescriptionId}
+                    className="transition hover:bg-[#FAFCFA]"
                   >
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                      <Search size={20} />
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#DDEBDD] to-[#F0F6F0] text-[#315840]">
+                          <PawPrint size={18} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-[#173D2D]">
+                            {getAnimalName(item.animal)}
+                          </p>
+                          <p className="mt-0.5 text-xs text-gray-400">
+                            {getOwnerName(item.owner)}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <div className="max-w-[230px]">
+                        <p className="truncate text-sm font-semibold text-[#315840]">
+                          {item.medicines?.[0]?.medicineName || "-"}
+                        </p>
+                        {item.medicines?.length > 1 && (
+                          <p className="mt-1 text-xs text-gray-400">
+                            +{item.medicines.length - 1} more medicine(s)
+                          </p>
+                        )}
+                        {item.medicines?.length === 1 && (
+                          <p className="mt-1 text-xs text-gray-400">
+                            {item.medicines[0].dosage}
+                          </p>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
+                      <span className="inline-flex items-center gap-2">
+                        <Stethoscope size={15} className="text-[#6D8B73]" />
+                        {item.veterinarian || "-"}
+                      </span>
+                    </td>
+
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <span className="inline-flex items-center gap-2 text-sm text-gray-600">
+                        <CalendarDays size={15} className="text-gray-400" />
+                        {formatDate(item.prescriptionDate)}
+                      </span>
+                    </td>
+
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <span className="inline-flex items-center rounded-full bg-[#EDF4EE] px-3 py-1.5 text-xs font-semibold text-[#315840]">
+                        {item.medicines?.length || 0}{" "}
+                        {(item.medicines?.length || 0) === 1 ? "Item" : "Items"}
+                      </span>
+                    </td>
+
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          title="View prescription"
+                          onClick={() => openViewDetails(item)}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE8DC] bg-white text-[#315840] transition hover:border-[#315840] hover:bg-[#EDF4EE]"
+                        >
+                          <Eye size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          title="Edit prescription"
+                          onClick={() => openEditForm(item)}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE8DC] bg-white text-[#315840] transition hover:border-[#315840] hover:bg-[#EDF4EE]"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete prescription"
+                          onClick={() => openDeleteConfirmation(item)}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 bg-white text-red-500 transition hover:border-red-200 hover:bg-red-50"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+
+              {!loading && filteredPrescriptions.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-5 py-14 text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF4EE] text-[#6D8B73]">
+                      <FileText size={21} />
                     </div>
-                    <p className="mt-3 text-sm font-semibold text-gray-700">
+                    <p className="mt-3 text-sm font-semibold text-[#315840]">
                       No prescriptions found
                     </p>
                     <p className="mt-1 text-xs text-gray-400">
-                      Try another search or status filter.
+                      Add a prescription or try a different search.
                     </p>
                   </td>
                 </tr>
@@ -531,185 +714,317 @@ function Prescriptions() {
           </table>
         </div>
 
-        <div className="border-t border-gray-100 px-4 sm:px-5 py-3 sm:py-4">
+        <div className="border-t border-[#EAF0E9] px-4 py-3 sm:px-5">
           <p className="text-xs text-gray-400">
             Showing {filteredPrescriptions.length} of {prescriptions.length} prescriptions
           </p>
         </div>
       </section>
 
-      {/* Add / Edit Prescription Modal */}
+      {/* Add / Edit Modal */}
       {showForm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 sm:p-4 backdrop-blur-sm"
-          onClick={() => setShowForm(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10271C]/55 p-3 backdrop-blur-sm sm:p-5"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeForm();
+          }}
         >
-          <div
-            className="my-auto max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-xl sm:rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 sm:px-6 py-4 sm:py-5">
-              <div className="min-w-0">
-                <h2 className="text-lg sm:text-xl font-bold text-[#142D23]">
-                  {editingId !== null
-                    ? "Edit Prescription"
-                    : "New Prescription"}
+          <div className="my-auto max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/60 bg-white shadow-2xl">
+            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#E8EFE7] bg-gradient-to-r from-white to-[#F1F7F0] px-5 py-4 sm:px-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#3D8060]">
+                  Pharmacy Management
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-[#173D2D]">
+                  {editingId ? "Edit Prescription" : "New Prescription"}
                 </h2>
-                <p className="mt-1 text-xs sm:text-sm text-gray-400">
-                  Enter patient and medicine details.
+                <p className="mt-1 text-xs text-gray-400">
+                  Add patient details and prescribed medicines.
                 </p>
               </div>
-
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                onClick={closeForm}
+                className="rounded-xl p-2 text-gray-400 transition hover:bg-white hover:text-gray-700"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-4 sm:p-6">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+            <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
+              {error && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  <Info size={17} className="mt-0.5 shrink-0" />
+                  {error}
+                </div>
+              )}
 
-                <div className="min-w-0">
-                  <label className={labelClass}>Pet Name</label>
-                  <input
-                    required
-                    value={formData.pet}
-                    onChange={(e) =>
-                      setFormData({ ...formData, pet: e.target.value })
-                    }
-                    placeholder="Enter pet name"
-                    className={inputClass}
-                  />
+              <div>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                  <PawPrint size={17} /> Patient Information
+                </h3>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className={labelClass}>Patient / Animal</label>
+                    <select
+                      required={!editingId}
+                      disabled={Boolean(editingId)}
+                      value={formData.animalId}
+                      onChange={(event) =>
+                        handleAnimalChange(event.target.value)
+                      }
+                      className={`${inputClass} disabled:cursor-not-allowed disabled:bg-gray-50`}
+                    >
+                      <option value="">Select registered patient</option>
+                      {animals.map((animal) => (
+                        <option
+                          key={animal.animalId}
+                          value={animal.animalId}
+                        >
+                          {animal.name || `Animal #${animal.animalId}`}{" "}
+                          {animal.species ? `(${animal.species})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Pet Owner</label>
+                    <input
+                      readOnly
+                      value={
+                        selectedOwner?.name ||
+                        (editingId
+                          ? getOwnerName(selectedPrescription?.owner)
+                          : "")
+                      }
+                      placeholder="Automatically filled from patient"
+                      className={`${inputClass} bg-[#F7F9F6]`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Veterinarian</label>
+                    <input
+                      required
+                      value={formData.veterinarian}
+                      onChange={(event) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          veterinarian: event.target.value,
+                        }))
+                      }
+                      placeholder="Enter veterinarian name"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Prescription Date</label>
+                    <input
+                      required
+                      type="date"
+                      value={formData.prescriptionDate}
+                      onChange={(event) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          prescriptionDate: event.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
                 </div>
 
-                <div className="min-w-0">
-                  <label className={labelClass}>Pet Owner</label>
-                  <input
-                    required
-                    value={formData.owner}
-                    onChange={(e) =>
-                      setFormData({ ...formData, owner: e.target.value })
-                    }
-                    placeholder="Enter owner name"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <label className={labelClass}>Veterinarian</label>
-                  <input
-                    required
-                    value={formData.doctor}
-                    onChange={(e) =>
-                      setFormData({ ...formData, doctor: e.target.value })
-                    }
-                    placeholder="Enter doctor name"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <label className={labelClass}>Prescription Date</label>
-                  <input
-                    required
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) =>
-                      setFormData({ ...formData, date: e.target.value })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="min-w-0 sm:col-span-2">
-                  <label className={labelClass}>Medicine Name</label>
-                  <input
-                    required
-                    value={formData.medicine}
-                    onChange={(e) =>
-                      setFormData({ ...formData, medicine: e.target.value })
-                    }
-                    placeholder="Enter medicine name"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <label className={labelClass}>Dosage</label>
-                  <input
-                    required
-                    value={formData.dosage}
-                    onChange={(e) =>
-                      setFormData({ ...formData, dosage: e.target.value })
-                    }
-                    placeholder="e.g. 5 ml"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <label className={labelClass}>Frequency</label>
-                  <select
-                    value={formData.frequency}
-                    onChange={(e) =>
-                      setFormData({ ...formData, frequency: e.target.value })
-                    }
-                    className={inputClass}
-                  >
-                    <option>Once daily</option>
-                    <option>Twice daily</option>
-                    <option>Three times daily</option>
-                    <option>As directed by veterinarian</option>
-                  </select>
-                </div>
-
-                <div className="min-w-0">
-                  <label className={labelClass}>Duration</label>
-                  <input
-                    required
-                    value={formData.duration}
-                    onChange={(e) =>
-                      setFormData({ ...formData, duration: e.target.value })
-                    }
-                    placeholder="e.g. 7 Days"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <label className={labelClass}>Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) =>
-                      setFormData({ ...formData, status: e.target.value })
-                    }
-                    className={inputClass}
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-                </div>
-
+                {editingId && (
+                  <p className="mt-2 text-xs text-gray-400">
+                    Patient and owner are fixed for an existing prescription.
+                  </p>
+                )}
               </div>
 
-              <div className="mt-6 sm:mt-7 flex flex-col-reverse justify-end gap-2 sm:flex-row sm:gap-3 border-t border-gray-100 pt-4 sm:pt-5">
+              <div className="border-t border-[#EAF0E9] pt-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                    <Pill size={17} /> Prescribed Medicines
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={addMedicineRow}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E5D7] bg-[#F4F8F3] px-3 py-2 text-xs font-semibold text-[#315840] transition hover:bg-[#EAF2E9]"
+                  >
+                    <PlusCircle size={15} /> Add Medicine
+                  </button>
+                </div>
+
+                <datalist id="inventory-medicine-options">
+                  {medicines.map((medicine) => (
+                    <option
+                      key={medicine.medicineId}
+                      value={medicine.medicineName}
+                    />
+                  ))}
+                </datalist>
+
+                <div className="space-y-4">
+                  {formData.medicines.map((medicine, index) => (
+                    <div
+                      key={index}
+                      className="rounded-2xl border border-[#DFE9DE] bg-[#FAFCF9] p-4"
+                    >
+                      <div className="mb-4 flex items-center justify-between">
+                        <p className="text-xs font-bold uppercase tracking-wide text-[#45634F]">
+                          Medicine {index + 1}
+                        </p>
+                        {formData.medicines.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeMedicineRow(index)}
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-500 transition hover:bg-red-50"
+                          >
+                            <MinusCircle size={15} /> Remove
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Medicine Name</label>
+                          <input
+                            required
+                            list="inventory-medicine-options"
+                            value={medicine.medicineName}
+                            onChange={(event) =>
+                              updateMedicineField(
+                                index,
+                                "medicineName",
+                                event.target.value
+                              )
+                            }
+                            placeholder="Select or type medicine name"
+                            className={inputClass}
+                          />
+                          {medicines.length > 0 && (
+                            <p className="mt-1 text-[11px] text-gray-400">
+                              Suggestions are taken from your medicine inventory.
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>Dosage</label>
+                          <input
+                            required
+                            value={medicine.dosage}
+                            onChange={(event) =>
+                              updateMedicineField(
+                                index,
+                                "dosage",
+                                event.target.value
+                              )
+                            }
+                            placeholder="e.g. 5 ml"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>Frequency</label>
+                          <select
+                            required
+                            value={medicine.frequency}
+                            onChange={(event) =>
+                              updateMedicineField(
+                                index,
+                                "frequency",
+                                event.target.value
+                              )
+                            }
+                            className={inputClass}
+                          >
+                            <option>Once daily</option>
+                            <option>Twice daily</option>
+                            <option>Three times daily</option>
+                            <option>Four times daily</option>
+                            <option>As directed by veterinarian</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>Duration</label>
+                          <input
+                            required
+                            value={medicine.duration}
+                            onChange={(event) =>
+                              updateMedicineField(
+                                index,
+                                "duration",
+                                event.target.value
+                              )
+                            }
+                            placeholder="e.g. 7 days"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>Instructions</label>
+                          <input
+                            value={medicine.instructions}
+                            onChange={(event) =>
+                              updateMedicineField(
+                                index,
+                                "instructions",
+                                event.target.value
+                              )
+                            }
+                            placeholder="e.g. Give after food"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[#EAF0E9] pt-5">
+                <label className={labelClass}>Additional Notes</label>
+                <textarea
+                  rows={3}
+                  value={formData.notes}
+                  onChange={(event) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      notes: event.target.value,
+                    }))
+                  }
+                  placeholder="Additional prescription notes..."
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 border-t border-[#EAF0E9] pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
-                  className="w-full sm:w-auto rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                  onClick={closeForm}
+                  disabled={saving}
+                  className="rounded-xl border border-[#DCE7DC] px-5 py-3 text-sm font-semibold text-[#45634F] transition hover:bg-[#F7F9F6] disabled:opacity-60"
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
-                  className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#244B35] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#173D2D]"
+                  disabled={saving}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#244B35] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#173D2D] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <Save size={17} />
-                  {editingId !== null ? "Save Changes" : "Save Prescription"}
+                  <Save size={16} />
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Save Prescription"}
                 </button>
               </div>
             </form>
@@ -717,134 +1032,143 @@ function Prescriptions() {
         </div>
       )}
 
-      {/* View Details Modal */}
+      {/* View Details */}
       {showDetails && selectedPrescription && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 sm:p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-lg overflow-hidden rounded-xl sm:rounded-2xl bg-white shadow-2xl">
-
-            <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-5">
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-bold text-[#142D23]">
-                  Prescription Details
-                </h2>
-                <p className="mt-1 text-xs text-gray-400">
-                  Complete medicine and patient information.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setShowDetails(false)}
-                className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100"
-              >
-                <X size={19} />
-              </button>
-            </div>
-
-            <div className="max-h-[65vh] space-y-4 overflow-y-auto p-4 sm:p-5">
-              <div className="flex items-center gap-3 rounded-xl bg-[#EDF4EE] p-3 sm:p-4">
-                <div className="shrink-0 rounded-xl bg-white p-3 text-[#28583E]">
-                  <Pill size={23} />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="break-words font-bold text-gray-800">
-                    {selectedPrescription.medicine}
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Prescription for {selectedPrescription.pet}
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#10271C]/55 p-3 backdrop-blur-sm sm:p-5"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowDetails(false);
+            }
+          }}
+        >
+          <div className="my-auto max-h-[92vh] w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#173D2D] to-[#32664A] px-5 py-5 text-white sm:px-6">
+              <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+              <div className="relative flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C9E0CC]">
+                    Prescription Details
+                  </p>
+                  <h2 className="mt-1 text-xl font-bold">
+                    {getAnimalName(selectedPrescription.animal)}
+                  </h2>
+                  <p className="mt-1 text-xs text-white/70">
+                    Prescription #{selectedPrescription.prescriptionId}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDetails(false)}
+                  className="rounded-xl p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X size={20} />
+                </button>
               </div>
+            </div>
 
+            <div className="max-h-[65vh] space-y-4 overflow-y-auto p-5 sm:p-6">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <PawPrint size={14} />
-                    Patient
-                  </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-gray-800">
-                    {selectedPrescription.pet}
+                <div className="rounded-xl border border-[#E7EEE6] p-3">
+                  <p className="flex items-center gap-2 text-xs text-gray-400">
+                    <UserRound size={14} /> Pet Owner
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-[#244B35]">
+                    {getOwnerName(selectedPrescription.owner)}
                   </p>
                 </div>
-
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <UserRound size={14} />
-                    Pet Owner
-                  </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-gray-800">
-                    {selectedPrescription.owner}
+                <div className="rounded-xl border border-[#E7EEE6] p-3">
+                  <p className="flex items-center gap-2 text-xs text-gray-400">
+                    <Stethoscope size={14} /> Veterinarian
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-[#244B35]">
+                    {selectedPrescription.veterinarian || "-"}
                   </p>
                 </div>
-
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <Stethoscope size={14} />
-                    Veterinarian
-                  </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-gray-800">
-                    {selectedPrescription.doctor}
+                <div className="rounded-xl border border-[#E7EEE6] p-3 sm:col-span-2">
+                  <p className="flex items-center gap-2 text-xs text-gray-400">
+                    <CalendarDays size={14} /> Prescription Date
                   </p>
-                </div>
-
-                <div className="min-w-0 rounded-xl border border-gray-100 p-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <CalendarDays size={14} />
-                    Date
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-gray-800">
-                    {formatDate(selectedPrescription.date)}
+                  <p className="mt-2 text-sm font-semibold text-[#244B35]">
+                    {formatDate(selectedPrescription.prescriptionDate)}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-gray-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                  Medicine
-                </p>
-                <p className="mt-2 break-words text-sm font-bold text-[#244B35]">
-                  {selectedPrescription.medicine}
-                </p>
+              <div>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#244B35]">
+                  <Pill size={17} /> Medicines Prescribed
+                </h3>
+                <div className="space-y-3">
+                  {(selectedPrescription.medicines || []).map(
+                    (medicine, index) => (
+                      <div
+                        key={index}
+                        className="rounded-xl border border-[#E1EAE0] bg-[#F8FAF7] p-4"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="rounded-lg bg-[#EAF2E9] p-2 text-[#315840]">
+                            <Pill size={16} />
+                          </div>
+                          <p className="text-sm font-bold text-[#244B35]">
+                            {medicine.medicineName}
+                          </p>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div>
+                            <p className="text-[11px] text-gray-400">Dosage</p>
+                            <p className="mt-1 text-sm font-semibold text-gray-700">
+                              {medicine.dosage}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-gray-400">Frequency</p>
+                            <p className="mt-1 text-sm font-semibold text-gray-700">
+                              {medicine.frequency}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-gray-400">Duration</p>
+                            <p className="mt-1 text-sm font-semibold text-gray-700">
+                              {medicine.duration}
+                            </p>
+                          </div>
+                        </div>
+
+                        {medicine.instructions && (
+                          <div className="mt-3 border-t border-[#E5ECE4] pt-3">
+                            <p className="text-[11px] text-gray-400">
+                              Instructions
+                            </p>
+                            <p className="mt-1 text-sm text-gray-600">
+                              {medicine.instructions}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  )}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-gray-50 p-3">
-                  <p className="text-xs text-gray-400">Dosage</p>
-                  <p className="mt-1 break-words text-sm font-semibold text-gray-800">
-                    {selectedPrescription.dosage}
+              {selectedPrescription.notes && (
+                <div className="rounded-xl border border-[#E7EEE6] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                    Additional Notes
+                  </p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-600">
+                    {selectedPrescription.notes}
                   </p>
                 </div>
-
-                <div className="rounded-xl bg-gray-50 p-3">
-                  <p className="text-xs text-gray-400">Frequency</p>
-                  <p className="mt-1 break-words text-sm font-semibold text-gray-800">
-                    {selectedPrescription.frequency}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-gray-50 p-3">
-                  <p className="text-xs text-gray-400">Duration</p>
-                  <p className="mt-1 break-words text-sm font-semibold text-gray-800">
-                    {selectedPrescription.duration}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-gray-100 p-4">
-                <p className="text-xs text-gray-400">Prescription Status</p>
-                <span className={`mt-2 inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  selectedPrescription.status === "Active"
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-blue-50 text-blue-700"
-                }`}>
-                  {selectedPrescription.status}
-                </span>
-              </div>
+              )}
             </div>
 
-            <div className="flex justify-end border-t border-gray-100 p-4 sm:p-5">
+            <div className="border-t border-[#EAF0E9] p-4 sm:px-6">
               <button
+                type="button"
                 onClick={() => setShowDetails(false)}
-                className="w-full sm:w-auto rounded-xl bg-[#244B35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173D2D]"
+                className="w-full rounded-xl bg-[#244B35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#173D2D]"
               >
                 Close
               </button>
@@ -855,36 +1179,37 @@ function Prescriptions() {
 
       {/* Delete Confirmation */}
       {showDeleteModal && selectedPrescription && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#102F23]/50 p-3 sm:p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-sm rounded-xl sm:rounded-2xl bg-white p-5 sm:p-6 shadow-2xl">
-
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#10271C]/55 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
               <AlertTriangle size={23} />
             </div>
 
-            <h2 className="mt-4 text-center text-lg font-bold text-gray-800">
+            <h2 className="mt-4 text-center text-lg font-bold text-[#173D2D]">
               Delete Prescription?
             </h2>
 
             <p className="mt-2 text-center text-sm leading-6 text-gray-500">
-              Are you sure you want to delete the prescription for{" "}
-              <span className="font-semibold text-gray-800">
-                {selectedPrescription.pet}
+              Are you sure you want to delete prescription for{" "}
+              <span className="font-semibold text-[#244B35]">
+                {getAnimalName(selectedPrescription.animal)}
               </span>
               ? This action cannot be undone.
             </p>
 
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row">
               <button
+                type="button"
                 onClick={() => setShowDeleteModal(false)}
-                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                className="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
               >
                 Cancel
               </button>
 
               <button
+                type="button"
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+                className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
               >
                 Delete
               </button>
@@ -892,7 +1217,6 @@ function Prescriptions() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

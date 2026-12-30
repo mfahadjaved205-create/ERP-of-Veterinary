@@ -3,6 +3,7 @@ const router = express.Router();
 
 const {
   createAppointment,
+  createSmartAppointment,
   getAllAppointments,
   getAppointmentById,
   updateAppointment,
@@ -14,6 +15,7 @@ const validate = require("../middleware/validateMiddleware");
 
 const {
   createAppointmentSchema,
+  smartCreateAppointmentSchema,
   updateAppointmentSchema
 } = require("../validators/appointmentValidator");
 
@@ -24,6 +26,12 @@ router.post(
   protect,
   validate(createAppointmentSchema),
   createAppointment
+);
+router.post(
+  "/smart",
+  protect,
+  validate(smartCreateAppointmentSchema),
+  createSmartAppointment
 );
 
 router.put(
