@@ -1,0 +1,139 @@
+
+.app-shell {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+.app-main-column {
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  gap: 20px;
+  padding-inline: clamp(12px, 1.5vw, 20px);
+  min-width: 0;
+}
+
+.app-header > div:first-child {
+  min-width: 0;
+}
+
+.app-header > div:last-child {
+  flex-shrink: 0;
+}
+
+.app-main {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(12px, 1.5vw, 20px);
+}
+
+.dashboard-page {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.welcome-copy {
+  padding-left: clamp(6px, 1vw, 10px);
+}
+
+.stats-cards-grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 230px), 1fr)
+  );
+  gap: 12px;
+}
+
+/* Mobile hamburger button */
+.mobile-menu-trigger {
+  display: none;
+}
+
+/* Mobile sidebar overlay */
+.mobile-sidebar-overlay {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .mobile-menu-trigger {
+    display: flex;
+  }
+
+  .mobile-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(12, 27, 19, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 40;
+    cursor: pointer;
+  }
+
+  .app-header {
+    gap: 8px;
+    padding-inline: 12px;
+    min-height: 72px;
+  }
+
+  .app-main {
+    padding: 14px 12px 22px;
+  }
+
+  .header-title {
+    font-size: 16px;
+  }
+}
+
+/* Small mobile screens */
+@media (max-width: 380px) {
+  .app-header {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+
+  .app-header > div:last-child {
+    gap: 6px;
+  }
+
+  .header-profile-chevron {
+    display: none;
+  }
+
+  .app-main {
+    padding-inline: 10px;
+  }
+
+  .header-title {
+    font-size: 15px;
+  }
+}
+
+/* Tablet */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .app-main {
+    padding: 16px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

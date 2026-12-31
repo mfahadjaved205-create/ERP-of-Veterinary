@@ -1,0 +1,297 @@
+
+.vet-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 270px;
+  width: 270px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 26px 17px 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #142D23;
+  color: #ffffff;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  z-index: 30;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.vet-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 8px 30px;
+}
+
+.vet-brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: #173D2D;
+  background: #B7D3B5;
+}
+
+.vet-brand-copy {
+  min-width: 0;
+}
+
+.vet-brand-copy h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+}
+
+.vet-brand-copy p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: #a8b9ad;
+}
+
+.vet-mobile-header {
+  display: none;
+}
+
+.vet-navigation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 27px;
+}
+
+.vet-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.vet-nav-heading {
+  padding: 0 12px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #91a79a;
+}
+
+.vet-nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vet-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 47px;
+  padding: 0 14px;
+  border-radius: 11px;
+  color: #c1d0c6;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 180ms ease, color 180ms ease;
+  white-space: nowrap;
+}
+
+.vet-nav-item:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.vet-nav-item.is-active {
+  color: #ffffff;
+  background: #315D43;
+  box-shadow: inset 3px 0 0 #B7D3B5;
+}
+
+.vet-nav-item svg {
+  flex-shrink: 0;
+}
+
+.vet-nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vet-sidebar-footer {
+  margin-top: 28px;
+  padding: 18px 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vet-sidebar-footer p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #dce8df;
+}
+
+.vet-sidebar-footer .vet-sidebar-caption {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #91a79a;
+}
+
+/* Mobile close button */
+.vet-mobile-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  cursor: pointer;
+}
+
+/* Tablet: compact sidebar */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .vet-sidebar {
+    flex-basis: 76px;
+    width: 76px;
+    padding: 22px 9px;
+    align-items: center;
+  }
+
+  .vet-sidebar-brand {
+    justify-content: center;
+    padding: 0 0 28px;
+  }
+
+  .vet-brand-copy,
+  .vet-nav-heading,
+  .vet-nav-label,
+  .vet-sidebar-footer {
+    display: none;
+  }
+
+  .vet-nav-items {
+    align-items: center;
+  }
+
+  .vet-nav-item {
+    justify-content: center;
+    width: 48px;
+    height: 46px;
+    padding: 0;
+  }
+
+  .vet-nav-item.is-active {
+    box-shadow: none;
+  }
+}
+
+/* Mobile: slide-out navigation drawer */
+@media (max-width: 760px) {
+  .vet-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    flex: none;
+    align-items: stretch;
+    padding: 20px 17px 22px;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 220ms ease;
+    z-index: 50;
+    box-shadow: 12px 0 35px rgba(0, 0, 0, 0.2);
+  }
+
+  .vet-sidebar.mobile-sidebar-open {
+    transform: translateX(0);
+  }
+
+  .vet-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0 27px;
+  }
+
+  .vet-mobile-header .vet-brand-mark {
+    width: 42px;
+    height: 42px;
+  }
+
+  .vet-mobile-header .vet-brand-copy h1 {
+    font-size: 18px;
+  }
+
+  .vet-mobile-close {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .vet-sidebar-brand {
+    display: none;
+  }
+
+  .vet-brand-copy,
+  .vet-nav-heading,
+  .vet-nav-label,
+  .vet-sidebar-footer {
+    display: block;
+  }
+
+  .vet-navigation {
+    gap: 25px;
+  }
+
+  .vet-nav-items {
+    align-items: stretch;
+  }
+
+  .vet-nav-item {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 47px;
+    padding: 0 14px;
+  }
+
+  .vet-nav-item.is-active {
+    box-shadow: inset 3px 0 0 #B7D3B5;
+  }
+
+  .vet-sidebar-footer {
+    margin-top: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vet-sidebar,
+  .vet-nav-item {
+    transition: none;
+  }
+}
+
+/* Prevent interaction with closed mobile sidebar */
+@media (max-width: 760px) {
+  .vet-sidebar:not(.mobile-sidebar-open) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .vet-sidebar.mobile-sidebar-open {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
